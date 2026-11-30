@@ -8,6 +8,7 @@ import {
   type ViewMode,
 } from "@renderer/registry/appRegistry";
 import type { AppState } from "@renderer/store";
+import type { JobStatus } from "@shared/types/operation/operationTypes";
 
 type SelectedIds = Record<ViewMode, string | null>;
 
@@ -24,6 +25,8 @@ export interface NavigationSlice {
   isSidebarOpen: boolean;
   selectedIds: SelectedIds;
   scrollPositions: Record<string, ScrollPosition>;
+  summaryStatusFilter: JobStatus | null;
+  summaryReturnMode: ViewMode | null;
   setCurrentView: (view: AppViewId) => void;
   setMode: (mode: ViewMode) => void;
   setSearchTerm: (term: string) => void;
@@ -31,6 +34,28 @@ export interface NavigationSlice {
   setSidebarOpen: (open: boolean) => void;
   setSelectedId: (mode: ViewMode, id: string | null) => void;
   setScrollPosition: (key: string, position: ScrollPosition) => void;
+  setSummaryStatusFilter: (status: JobStatus | null) => void;
+  toggleSummaryStatusFilter: (status: JobStatus) => void;
+  resetNavigationFilterState: () => void;
+}
+
+function clearFilterAndRestoreMode(state: AppState): void {
+  state.summaryStatusFilter = null;
+  if (state.summaryReturnMode) {
+    state.currentMode = state.summaryReturnMode;
+    state.summaryReturnMode = null;
+  }
+}
+
+function applyFilterStatus(state: AppState, status: JobStatus): void {
+  if (state.currentMode === VIEW_MODES.IRREGULAR) {
+    state.summaryStatusFilter = status;
+    state.summaryReturnMode = state.summaryReturnMode ?? VIEW_MODES.IRREGULAR;
+    state.currentMode = VIEW_MODES.OPERATION;
+    return;
+  }
+
+  state.summaryStatusFilter = status;
 }
 
 export const createNavigationSlice: StateCreator<
@@ -50,6 +75,8 @@ export const createNavigationSlice: StateCreator<
     [VIEW_MODES.TODAY]: null,
   },
   scrollPositions: {},
+  summaryStatusFilter: null,
+  summaryReturnMode: null,
 
   setCurrentView: (view) =>
     set((state) => {
@@ -98,5 +125,29 @@ export const createNavigationSlice: StateCreator<
       }
 
       state.scrollPositions[key] = position;
+    }),
+
+  setSummaryStatusFilter: (status) =>
+    set((state) => {
+      if (status === null) {
+        clearFilterAndRestoreMode(state);
+      } else {
+        applyFilterStatus(state, status);
+      }
+    }),
+
+  toggleSummaryStatusFilter: (status) =>
+    set((state) => {
+      if (state.summaryStatusFilter === status) {
+        clearFilterAndRestoreMode(state);
+      } else {
+        applyFilterStatus(state, status);
+      }
+    }),
+
+  resetNavigationFilterState: () =>
+    set((state) => {
+      state.summaryStatusFilter = null;
+      state.summaryReturnMode = null;
     }),
 });

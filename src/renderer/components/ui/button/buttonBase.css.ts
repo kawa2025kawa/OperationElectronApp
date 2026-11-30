@@ -5,7 +5,7 @@ import { tokens } from "@renderer/styles/tokens/semantic.contract";
 import { createBeforeGlowRule } from "@renderer/styles/global/surfaces.css";
 
 /**
- * 全ボタン共通の基底スタイル
+- 全ボタン共通の基底スタイル
  */
 export const baseButton = style({
   display: "inline-flex",
@@ -40,15 +40,15 @@ export const baseButton = style({
 });
 
 /**
- * ネオンシアン発光・ホバー・アクティブ共通スタイル
- * ホバー発光を ::before の opacity 遷移（GPU 合成）に統一
+- ネオンシアン発光・ホバー・アクティブ共通スタイル
+- ホバー発光を ::before の opacity 遷移（GPU 合成）に統一
  */
 export const neonGlowButton = style([
   baseButton,
   {
     backgroundColor: tokens.color.bg.base,
     color: tokens.color.text.base,
-    border: `1px solid ${tokens.color.border.default}`,
+    border: `2px solid ${tokens.color.border.default}`,
     boxShadow: tokens.shadow.raised.high,
 
     "::before": createBeforeGlowRule(tokens.shadow.glowRaised.high, {

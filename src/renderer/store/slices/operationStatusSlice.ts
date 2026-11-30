@@ -1,6 +1,5 @@
 // src/renderer/store/slices/operationStatusSlice.ts
 
-import { toast } from "sonner";
 import type { StateCreator } from "zustand";
 
 import { usePollingToastStore } from "@renderer/components/ui/toast/pollingToastStore";
@@ -136,7 +135,6 @@ export const createOperationStatusSlice: StateCreator<
     usePollingToastStore.getState().resetToastState();
 
     set((state) => {
-      state.isPolling = false;
       state.tableRows = [];
       state.tableRowsMode = null;
       state.tableRowsByMode = createEmptyRowsByMode();
@@ -302,14 +300,11 @@ export const createOperationStatusSlice: StateCreator<
           get().fetchTableData(get().currentMode, true),
           get().fetchStatusSummary(),
         ]);
-
-        toast.success("ステータスを初期化しました");
       } catch (error) {
         console.error(
           "[OperationStore] resetAllOperationStatuses Error:",
           error,
         );
-        toast.error("ステータスの初期化に失敗しました");
         throw error;
       }
     },

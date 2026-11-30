@@ -234,32 +234,34 @@ export const dropdownMenu = style({
   outline: "none",
 });
 
-export const dropdownItem = style({
-  appearance: "none",
-  display: "flex",
-  alignItems: "center",
-  width: "100%",
-  padding: `${tokens.space.sm} ${tokens.space.md}`,
-  border: "none",
-  borderRadius: tokens.radius.sm,
-  background: "none",
-  color: tokens.color.text.hover,
-  fontSize: tokens.font.size.sm,
-  fontWeight: tokens.font.weight.bold,
-  textAlign: "left",
-  whiteSpace: "nowrap",
-  cursor: "pointer",
-  selectors: {
-    "&:hover, &[data-highlighted]": {
-      backgroundColor: tokens.color.bg.frostedGlass,
-      color: tokens.color.accent.neonCyan,
-    },
-    "&:focus-visible": {
-      outline: `2px solid ${tokens.color.accent.neonCyan}`,
-      outlineOffset: "-2px",
+export const dropdownItem = style([
+  focusRing,
+  {
+    appearance: "none",
+    display: "flex",
+    alignItems: "center",
+    width: "100%",
+    padding: `${tokens.space.sm} ${tokens.space.md}`,
+    border: "none",
+    borderRadius: tokens.radius.sm,
+    background: "none",
+    color: tokens.color.text.hover,
+    fontSize: tokens.font.size.sm,
+    fontWeight: tokens.font.weight.bold,
+    textAlign: "left",
+    whiteSpace: "nowrap",
+    cursor: "pointer",
+    selectors: {
+      "&:hover, &[data-highlighted]": {
+        backgroundColor: tokens.color.bg.frostedGlass,
+        color: tokens.color.accent.neonCyan,
+      },
+      "&:focus-visible": {
+        outlineOffset: "-2px",
+      },
     },
   },
-});
+]);
 
 export const removeFileButton = style({
   display: "inline-flex",

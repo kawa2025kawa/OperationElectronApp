@@ -1,9 +1,10 @@
 // src/renderer/components/ui/overlay/Overlay.tsx
 
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { clsx } from "clsx";
 import { useShallow } from "zustand/react/shallow";
 import { useAppStore } from "@renderer/store";
+import { isInitStatusSettled } from "@renderer/store/slices/initSlice";
 import type { InitStatus } from "@renderer/types/initializationTypes";
 import * as styles from "./overlay.css";
 
@@ -11,6 +12,8 @@ interface OverlayProps {
   isOpen: boolean;
   onClick?: () => void;
 }
+
+const APP_LOADER_DELAY_MS = 2000;
 
 const PANEL_LABELS: Record<keyof InitStatus, string> = {
   update: "App Update Check",
@@ -98,12 +101,38 @@ const LoadingOverlay = ({
 );
 
 export const AppStartupLoader = () => {
-  const { initStatus, showAppLoader } = useAppStore(
+  const {
+    initStatus,
+    isInitializing,
+    isInitialLoaded,
+    completeInitialLoad,
+  } = useAppStore(
     useShallow((state) => ({
       initStatus: state.initStatus,
-      showAppLoader: state.showAppLoader ?? true,
+      isInitializing: state.isInitializing,
+      isInitialLoaded: state.isInitialLoaded,
+      completeInitialLoad: state.completeInitialLoad,
     })),
   );
+
+  const isSettled = useMemo(
+    () => isInitStatusSettled(initStatus),
+    [initStatus],
+  );
+
+  useEffect(() => {
+    if (!isSettled || isInitializing || isInitialLoaded) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      completeInitialLoad();
+    }, APP_LOADER_DELAY_MS);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [isSettled, isInitializing, isInitialLoaded, completeInitialLoad]);
 
   const statusRows = useMemo(
     () =>
@@ -123,7 +152,7 @@ export const AppStartupLoader = () => {
 
   return (
     <LoadingOverlay
-      isOpen={showAppLoader}
+      isOpen={!isInitialLoaded}
       message="INITIALIZING APPLICATION..."
       statusMessage="INITIALIZING SYSTEM CORE"
     >

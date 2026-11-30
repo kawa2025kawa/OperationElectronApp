@@ -3,7 +3,8 @@
 import { style, styleVariants } from "@vanilla-extract/css";
 import { tokens } from "@renderer/styles/tokens/semantic.contract";
 import {
-  createBeforeGlowRule,
+  focusRing,
+  interactiveGlowCard,
   textEllipsis,
 } from "@renderer/styles/global/surfaces.css";
 
@@ -102,42 +103,34 @@ export const artifactList = style({
   isolation: "isolate",
 });
 
-export const linkCardButton = style({
-  position: "relative",
-  appearance: "none",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "flex-start",
-  width: "100%",
-  padding: "1vmin 1.5vmin",
-  backgroundColor: tokens.color.bg.base,
-  borderRadius: tokens.radius.md,
-  border: `1px solid ${tokens.color.border.subtle}`,
-  boxShadow: tokens.shadow.raised.md,
-  cursor: "pointer",
-  textAlign: "left",
-  gap: "1vmin",
-  outline: "none",
-  isolation: "isolate",
-  transition: `border-color ${tokens.transition.fast}`,
+export const linkCardButton = style([
+  interactiveGlowCard,
+  focusRing,
+  {
+    appearance: "none",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "flex-start",
+    width: "100%",
+    padding: "1vmin 1.5vmin",
+    border: `1px solid ${tokens.color.border.subtle}`,
+    boxShadow: tokens.shadow.raised.md,
+    cursor: "pointer",
+    textAlign: "left",
+    gap: "1vmin",
+    outline: "none",
+    transition: `border-color ${tokens.transition.fast}`,
 
-  "::before": createBeforeGlowRule(tokens.shadow.glowRaised.md, {
-    borderRadius: tokens.radius.md,
-    willChange: "opacity",
-  }),
-
-  selectors: {
-    "&:hover, &:focus-visible": {
-      borderColor: tokens.color.accent.neonCyan,
-    },
-    "&:hover::before, &:focus-visible::before": {
-      opacity: 1,
-    },
-    "&:active": {
-      boxShadow: tokens.shadow.pressed.low,
+    selectors: {
+      "&:hover, &:focus-visible": {
+        borderColor: tokens.color.accent.neonCyan,
+      },
+      "&:active": {
+        boxShadow: tokens.shadow.pressed.low,
+      },
     },
   },
-});
+]);
 
 export const linkLabel = style({
   position: "relative",

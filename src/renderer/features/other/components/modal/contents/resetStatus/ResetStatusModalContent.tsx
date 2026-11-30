@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useRef, useState } from "react";
 import { format } from "date-fns";
+import { toast } from "sonner";
 import * as scriptStyles from "@renderer/features/operation/components/modal/scriptModal/scriptModalContent.css";
 import { useModalFooterSync } from "@renderer/hooks/useModalFooterSync";
 import { useAppStore } from "@renderer/store";
@@ -60,6 +61,7 @@ export const ResetStatusModalContent: GlobalModalComponent = memo(
           `ステータス初期化完了\n対象件数: ${targetCount} 件\n実行日時: ${executedAt}`,
         );
         setExecutionState("completed");
+        toast.success("ステータスを初期化しました");
       } catch (error) {
         console.error(
           "[ResetStatusModal] Failed to reset operation statuses:",
@@ -72,6 +74,7 @@ export const ResetStatusModalContent: GlobalModalComponent = memo(
           ),
         );
         setExecutionState("error");
+        toast.error("ステータスの初期化に失敗しました");
       } finally {
         isExecutingRef.current = false;
         setIsExecuting(false);

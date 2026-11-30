@@ -1,6 +1,5 @@
 // src/renderer/store/slices/spreadsheetSlice.ts
 
-import { toast } from "sonner";
 import type { StateCreator } from "zustand";
 import { spreadsheetIpcService } from "@renderer/services/ipcServices";
 import type { AppState } from "@renderer/store";
@@ -122,14 +121,6 @@ export const createSpreadSheetSlice: StateCreator<
         const { dailyUpdateStatus, errors } = masterData;
         syncInitStatus(dailyUpdateStatus.isUpdatedToday, errors);
 
-        if (!dailyUpdateStatus.isUpdatedToday) {
-          toast.warning(
-            dailyUpdateStatus.warningMessage ??
-              "スプレッドシートのデータが本日更新されていません",
-            { duration: 15000 },
-          );
-        }
-
         return masterData;
       } catch (error: unknown) {
         console.error("[SpreadSheetSlice] fetchMasterData エラー詳細:", error);
@@ -145,7 +136,6 @@ export const createSpreadSheetSlice: StateCreator<
         });
 
         syncInitStatus(false);
-        toast.error(message);
         return null;
       }
     };

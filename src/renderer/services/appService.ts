@@ -1,5 +1,6 @@
 // src/renderer/services/appService.ts
 
+import { toast } from "sonner";
 import { operationService } from "@renderer/features/operation/service/operationService";
 import { APP_VIEW_IDS, VIEW_MODES } from "@renderer/registry/appRegistry";
 import { updateService } from "@renderer/services/updateService";
@@ -27,8 +28,20 @@ async function loadOperationData(): Promise<void> {
     const masterData = await store.fetchMasterData();
 
     if (!masterData) {
+      const errorMessage =
+        Object.values(useAppStore.getState().sheetErrors).find(Boolean) ??
+        "マスターデータの取得に失敗しました";
+      toast.error(errorMessage);
       markOperationDataFailed();
       return;
+    }
+
+    if (!masterData.dailyUpdateStatus.isUpdatedToday) {
+      toast.warning(
+        masterData.dailyUpdateStatus.warningMessage ??
+          "スプレッドシートのデータが本日更新されていません",
+        { duration: 15000 },
+      );
     }
 
     const operationMasterFailed = Boolean(

@@ -6,6 +6,7 @@ import {
   focusRing,
   glassPopupSurfaceRule,
 } from "@renderer/styles/global/surfaces.css";
+import { baseButton } from "../button/buttonBase.css";
 
 export const panel = style({
   ...glassPopupSurfaceRule,
@@ -79,22 +80,17 @@ export const item = style({
 });
 
 export const closeButton = style([
+  baseButton,
   focusRing,
   {
     appearance: "none",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
     flexShrink: 0,
     padding: tokens.space.xs,
-    border: "none",
     borderRadius: tokens.radius.sm,
     background: "transparent",
     color: tokens.color.text.base,
     opacity: 0.6,
-    cursor: "pointer",
     fontSize: tokens.font.size.md,
-    transition: `opacity ${tokens.transition.fast}, color ${tokens.transition.fast}`,
     selectors: {
       "&:hover, &:focus-visible": {
         color: tokens.color.text.hover,

@@ -8,44 +8,24 @@ import {
   createBeforeGlowRule,
   glassPopupSurfaceRule,
 } from "@renderer/styles/global/surfaces.css";
+import { neonGlowButton } from "@renderer/components/ui/button/buttonBase.css";
 
 export const menuButton = style([
+  neonGlowButton,
   brandGradientText,
   {
-    position: "relative",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
     height: tokens.size.controlHeight,
     width: "100%",
     borderRadius: tokens.radius.full,
-    border: `1px solid ${tokens.color.border.default}`,
     fontSize: tokens.font.size.sm,
     fontWeight: tokens.font.weight.bold,
     textTransform: "uppercase",
     letterSpacing: "0.05em",
-    cursor: "pointer",
-    backgroundColor: tokens.color.bg.base,
-    boxShadow: tokens.shadow.raised.high,
-    outline: "none",
-    transition: `border-color ${tokens.transition.glow}, opacity ${tokens.transition.fast}`,
 
     "::before": createBeforeGlowRule(
       `${tokens.shadow.glow.cyan}, ${tokens.shadow.pressed.low}`,
       { borderRadius: tokens.radius.full },
     ),
-
-    selectors: {
-      "&:hover:not(:disabled)::before": {
-        opacity: 1,
-      },
-      "&:disabled": {
-        opacity: 0.35,
-        cursor: "not-allowed",
-        boxShadow: tokens.shadow.raised.low,
-        borderColor: tokens.color.border.subtle,
-      },
-    },
   },
 ]);
 

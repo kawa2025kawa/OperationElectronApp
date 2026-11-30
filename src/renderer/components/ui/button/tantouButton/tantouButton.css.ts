@@ -6,10 +6,10 @@ import {
   createBeforeGlowRule,
   focusRing,
 } from "@renderer/styles/global/surfaces.css";
-import { baseButton } from "../buttonBase.css";
+import { neonGlowButton } from "../buttonBase.css";
 
 export const button = style([
-  baseButton,
+  neonGlowButton,
   focusRing,
   {
     flexDirection: "row",
@@ -17,17 +17,13 @@ export const button = style([
     width: "13rem",
     height: "3rem",
     padding: `0 ${tokens.space.lg}`,
-    border: `1px solid ${tokens.color.border.default}`,
     borderRadius: tokens.radius.full,
     fontFamily: tokens.font.base,
     fontSize: tokens.font.size.md,
     fontWeight: tokens.font.weight.bold,
     letterSpacing: "0.05em",
     lineHeight: 1.2,
-    backgroundColor: tokens.color.bg.base,
-    color: tokens.color.text.base,
     boxShadow: tokens.shadow.raised.md,
-    transition: `border-color ${tokens.transition.glow}, color ${tokens.transition.fast}`,
 
     "::before": createBeforeGlowRule(
       `${tokens.shadow.glow.cyan}, ${tokens.shadow.pressed.low}`,
@@ -40,9 +36,6 @@ export const button = style([
     selectors: {
       "&:hover:not(:disabled)": {
         color: tokens.color.text.hover,
-      },
-      "&:hover:not(:disabled)::before": {
-        opacity: 1,
       },
     },
   },

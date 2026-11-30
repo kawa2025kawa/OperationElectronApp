@@ -14,7 +14,7 @@ export function getShopRowId(row: PublicShop, index: number): string {
 
 export const SHOP_COLUMNS = columnHelper.columns([
   columnHelper.accessor("shopCode", {
-    header: "店舗コード",
+    header: "店番",
     size: 10,
   }),
   columnHelper.accessor("shopName", {

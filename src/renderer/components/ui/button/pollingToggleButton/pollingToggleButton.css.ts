@@ -8,7 +8,7 @@ import {
   createBeforeGlowRule,
   focusRing,
 } from "@renderer/styles/global/surfaces.css";
-import { baseButton } from "../buttonBase.css";
+import { neonGlowButton } from "../buttonBase.css";
 
 const pulse = keyframes({
   "0%": {
@@ -32,7 +32,7 @@ const syncBlink = keyframes({
 });
 
 export const button = style([
-  baseButton,
+  neonGlowButton,
   focusRing,
   {
     flexDirection: "row",
@@ -42,16 +42,12 @@ export const button = style([
     width: "18.5rem",
     height: "3.2rem",
     padding: `0 ${tokens.space.lg}`,
-    border: `1px solid ${tokens.color.border.default}`,
     borderRadius: tokens.radius.full,
     fontFamily: tokens.font.base,
     fontSize: tokens.font.size.md,
     fontWeight: tokens.font.weight.bold,
-    backgroundColor: tokens.color.bg.base,
-    color: tokens.color.text.base,
     boxShadow: tokens.shadow.raised.md,
     flexShrink: 0,
-    transition: `border-color ${tokens.transition.glow}, color ${tokens.transition.fast}`,
 
     "::before": createBeforeGlowRule(
       `${tokens.shadow.glow.cyan}, ${tokens.shadow.pressed.low}`,
@@ -64,9 +60,6 @@ export const button = style([
     selectors: {
       "&:hover:not(:disabled)": {
         color: tokens.color.text.hover,
-      },
-      "&:hover:not(:disabled)::before": {
-        opacity: 1,
       },
       "&[data-pressed]": {
         borderColor: tokens.color.border.accent,
@@ -129,7 +122,7 @@ export const textSpan = style({
 });
 
 /**
- * ボタン右側に内蔵されたデジタル時計表示エリア
+- ボタン右側に内蔵されたデジタル時計表示エリア
  */
 export const embeddedClock = style({
   position: "relative",

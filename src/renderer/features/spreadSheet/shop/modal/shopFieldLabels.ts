@@ -7,7 +7,7 @@ const TR_INDICES = [1, 2, 3, 4] as const;
 type TrIndex = (typeof TR_INDICES)[number];
 
 const BASE_SHOP_FIELD_LABELS = {
-  shopCode: "店舗コード",
+  shopCode: "店番",
   shopName: "店舗名",
   shopKana: "店舗カナ",
   openTime: "開店時間",

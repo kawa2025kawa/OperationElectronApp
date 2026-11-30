@@ -6,24 +6,16 @@ import {
   createBeforeGlowRule,
   focusRing,
 } from "@renderer/styles/global/surfaces.css";
+import { neonGlowButton } from "@renderer/components/ui/button/buttonBase.css";
 
 export const actionButton = style([
+  neonGlowButton,
   focusRing,
   {
-    position: "relative",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
     width: "42px",
     height: "42px",
     borderRadius: tokens.radius.full,
-    border: `1px solid ${tokens.color.border.default}`,
-    outline: "none",
-    cursor: "pointer",
-    backgroundColor: tokens.color.bg.base,
     boxShadow: tokens.shadow.raised.md,
-    isolation: "isolate",
-    transition: `border-color ${tokens.transition.glow}`,
 
     "::before": createBeforeGlowRule(
       `${tokens.shadow.glow.cyan}, ${tokens.shadow.pressed.low}`,
@@ -34,9 +26,6 @@ export const actionButton = style([
     ),
 
     selectors: {
-      "&:hover::before": {
-        opacity: 1,
-      },
       "&[data-pressed]": {
         borderColor: tokens.color.border.accent,
       },

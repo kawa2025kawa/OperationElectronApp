@@ -75,7 +75,7 @@ export const APP_REGISTRY = {
     title: "店舗情報",
     component: ShopView,
     sidebarOrder: 4,
-    searchPlaceholder: "店舗コード、店舗名、住所等で検索...",
+    searchPlaceholder: "店番、店舗名、住所等で検索...",
   },
   [APP_VIEW_IDS.OTHER]: {
     id: APP_VIEW_IDS.OTHER,

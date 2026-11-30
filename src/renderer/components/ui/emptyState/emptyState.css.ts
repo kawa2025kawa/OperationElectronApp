@@ -2,6 +2,7 @@
 
 import { keyframes, style } from "@vanilla-extract/css";
 import { tokens } from "@renderer/styles/tokens/semantic.contract";
+import { neonGlowButton } from "../button/buttonBase.css";
 
 const fadeIn = keyframes({
   from: { opacity: 0 },
@@ -35,29 +36,13 @@ export const messageText = style({
   textAlign: "center",
 });
 
-export const retryButton = style({
-  padding: `${tokens.space.sm} ${tokens.space.xl}`,
-  borderRadius: tokens.radius.md,
-  cursor: "pointer",
-  backgroundColor: tokens.color.bg.base,
-  color: tokens.color.text.base,
-  fontWeight: tokens.font.weight.bold,
-  fontSize: tokens.font.size.sm,
-  border: `1px solid ${tokens.color.border.default}`,
-  boxShadow: tokens.shadow.raised.low,
-  outline: "none",
-  transition: `all ${tokens.transition.fast}`,
-
-  selectors: {
-    "&:hover": {
-      borderColor: tokens.color.accent.base,
-      color: tokens.color.text.hover,
-      boxShadow: tokens.shadow.glow.brand,
-    },
-    "&:active": {
-      boxShadow: tokens.shadow.pressed.low,
-      borderColor: tokens.color.border.subtle,
-      transform: "translateY(1px)",
-    },
+export const retryButton = style([
+  neonGlowButton,
+  {
+    padding: `${tokens.space.sm} ${tokens.space.xl}`,
+    borderRadius: tokens.radius.md,
+    fontWeight: tokens.font.weight.bold,
+    fontSize: tokens.font.size.sm,
+    boxShadow: tokens.shadow.raised.low,
   },
-});
+]);

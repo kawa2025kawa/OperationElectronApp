@@ -43,7 +43,7 @@ export const searchField = style({
   position: "relative",
   zIndex: 1,
   width: "100%",
-  border: `1px solid ${tokens.color.border.default}`,
+  border: `2px solid ${tokens.color.border.default}`,
   outline: "none",
   padding: `${tokens.space.sm} ${tokens.space.lg}`,
   borderRadius: tokens.radius.full,

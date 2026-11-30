@@ -134,9 +134,11 @@ export const createAuthSlice: StateCreator<
           clearAuthState(state);
         });
 
+        get().syncPollingState(false);
         get().clearMasterData();
         get().resetOperationRuntimeState();
         get().resetStatusSummaryState();
+        get().resetNavigationFilterState();
         get().setCurrentView(APP_VIEW_IDS.AUTH);
       }
     },
