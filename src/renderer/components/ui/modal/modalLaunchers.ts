@@ -13,7 +13,7 @@ import { ResetStatusModalContent } from "@renderer/features/other/components/mod
 import { StatusSyncModalContent } from "@renderer/features/other/components/modal/contents/statusSync/StatusSyncModalContent";
 import type { AppState } from "@renderer/store";
 import type { OperationViewItem } from "@shared/types/operation/operationTypes";
-import { MODAL_PRESETS, MODAL_SIZES } from "@renderer/types/modal";
+import { MODAL_TITLES } from "@renderer/types/modal";
 
 export type OpenGlobalModal = AppState["openGlobalModal"];
 
@@ -21,23 +21,20 @@ export type OpenGlobalModal = AppState["openGlobalModal"];
 export function openGmailModal(openGlobalModal: OpenGlobalModal): void {
   openGlobalModal(createElement(GmailDraftContent), {
     title: "Gmail",
-    ...MODAL_SIZES.ULTRA_WIDE_21_9,
   });
 }
 
 /** PDFアップロードモーダルを開く */
 export function openPdfUploadModal(openGlobalModal: OpenGlobalModal): void {
-  openGlobalModal(
-    createElement(PdfUploadModalContent),
-    MODAL_PRESETS.PDF_UPLOAD,
-  );
+  openGlobalModal(createElement(PdfUploadModalContent), {
+    title: MODAL_TITLES.PDF_UPLOAD,
+  });
 }
 
 /** ギフトMD処理モーダルを開く */
 export function openGiftMdModal(openGlobalModal: OpenGlobalModal): void {
   openGlobalModal(createElement(GiftMdModalContent), {
     title: "ギフトMD処理",
-    ...MODAL_SIZES.ULTRA_WIDE_21_9,
   });
 }
 
@@ -45,7 +42,6 @@ export function openGiftMdModal(openGlobalModal: OpenGlobalModal): void {
 export function openResetStatusModal(openGlobalModal: OpenGlobalModal): void {
   openGlobalModal(createElement(ResetStatusModalContent), {
     title: "ステータスの全リセット",
-    ...MODAL_PRESETS.SCRIPT_EXECUTION,
   });
 }
 
@@ -53,7 +49,6 @@ export function openResetStatusModal(openGlobalModal: OpenGlobalModal): void {
 export function openStatusSyncModal(openGlobalModal: OpenGlobalModal): void {
   openGlobalModal(createElement(StatusSyncModalContent), {
     title: "Status 引き継ぎ",
-    ...MODAL_SIZES.WIDE_16_9,
   });
 }
 
@@ -71,10 +66,7 @@ export function openScriptModal(
       item: { ...item, workName },
       scriptKey: scriptKey ?? String(item.kanriNo),
     }),
-    {
-      ...MODAL_PRESETS.SCRIPT_EXECUTION,
-      title,
-    },
+    { title },
   );
 }
 
@@ -84,6 +76,6 @@ export function openLinkModal(
   links: LinkConfig[],
 ): void {
   openGlobalModal(createElement(LinkModalContent, { link: links }), {
-    ...MODAL_PRESETS.LINK_LIST,
+    title: MODAL_TITLES.LINK_LIST,
   });
 }

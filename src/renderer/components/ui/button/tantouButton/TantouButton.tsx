@@ -2,6 +2,7 @@
 
 import { createElement, memo, useCallback } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { Tooltip } from "@renderer/components/ui/tooltip/Tooltip";
 import { TantouDetailContent } from "@renderer/features/spreadSheet/tantou/modal/TantouDetailContent";
 import { useAppStore } from "@renderer/store";
 import {
@@ -31,16 +32,23 @@ export const TantouButton = memo(() => {
     });
   }, [tantouData, openGlobalModal]);
 
+  const isDisabled = tantouData.length === 0;
+
   return (
-    <button
-      type="button"
-      className={styles.button}
-      onClick={handleClick}
-      disabled={tantouData.length === 0}
-      title="当日の担当者一覧を表示"
+    <Tooltip
+      content="当日の担当者一覧を表示"
+      disabled={isDisabled}
+      onlyWhenTruncated={false}
     >
-      担当表
-    </button>
+      <button
+        type="button"
+        className={styles.button}
+        onClick={handleClick}
+        disabled={isDisabled}
+      >
+        担当表
+      </button>
+    </Tooltip>
   );
 });
 

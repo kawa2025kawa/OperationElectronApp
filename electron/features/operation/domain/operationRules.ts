@@ -42,6 +42,12 @@ const PREVIOUS_DAY_SET = new Set<string>(["2", "3", "4", "5", "6", "7"]);
  */
 const MANUAL_STATUS_DECISION_JOB_IDS = new Set<string>(["ZCM8010"]);
 
+/**
+- スクリプト正常終了時に Status を「完了」へ変更せず元の状態を維持し、
+- 要対応・エラー時のみ Status を更新する ScriptKey / 管理No 一覧
+ */
+const KEEP_STATUS_ON_SCRIPT_SUCCESS_KEYS = new Set<string>(["E5"]);
+
 interface ParsedTime {
   hours: number;
   minutes: number;
@@ -72,6 +78,17 @@ export const isPreviousDayJob = (kanriNo: string | number): boolean =>
 export function isManualStatusDecisionJobId(jobId?: string | null): boolean {
   const normalized = jobId?.trim().toUpperCase();
   return Boolean(normalized && MANUAL_STATUS_DECISION_JOB_IDS.has(normalized));
+}
+
+export function shouldKeepStatusOnScriptSuccess(
+  ...keys: Array<string | null | undefined>
+): boolean {
+  return keys.some((key) => {
+    const normalized = normalizeKanriNo(key);
+    return Boolean(
+      normalized && KEEP_STATUS_ON_SCRIPT_SUCCESS_KEYS.has(normalized),
+    );
+  });
 }
 
 export function isSpecialDependencySatisfied(

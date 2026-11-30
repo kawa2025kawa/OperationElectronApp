@@ -6,6 +6,7 @@ import { clsx } from "clsx";
 import { useShallow } from "zustand/react/shallow";
 
 import { CloseButton } from "@renderer/components/ui/button/closeButton/CloseButton";
+import { Tooltip } from "@renderer/components/ui/tooltip/Tooltip";
 import { usePollingToastStore } from "./pollingToastStore";
 
 import * as styles from "./pollingToast.css";
@@ -28,7 +29,9 @@ export const PollingToast = memo(() => {
       <header className={styles.header}>
         <span className={styles.title}>System Notifications</span>
 
-        <CloseButton onClick={clearAllToasts} title="すべて閉じる" />
+        <Tooltip content="すべて閉じる" onlyWhenTruncated={false}>
+          <CloseButton onClick={clearAllToasts} aria-label="すべて閉じる" />
+        </Tooltip>
       </header>
 
       <div className={styles.list}>
@@ -37,9 +40,9 @@ export const PollingToast = memo(() => {
             key={toast.id}
             className={clsx(styles.item, styles.tone[toast.type])}
           >
-            <span className={styles.message} title={toast.message}>
-              {toast.message}
-            </span>
+            <Tooltip content={toast.message} side="top" align="start">
+              <span className={styles.message}>{toast.message}</span>
+            </Tooltip>
 
             <button
               type="button"

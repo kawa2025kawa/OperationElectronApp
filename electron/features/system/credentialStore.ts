@@ -38,7 +38,7 @@ interface NetworkCredential {
 export interface ServiceCredentialsConfig {
   tracker: { apiKey: string; apiBaseUrl: string };
   tempomatic: { baseUrl: string; loginId: string; password: string };
-  belcta: { loginUrl: string; userId: string; password: string };
+  wms: { loginUrl: string; userId: string; password: string };
   webedi: { url: string; userId: string; password: string };
   fepFtp: { host: string; port: number; user: string; password: string };
 }
@@ -72,7 +72,7 @@ const SERVICE_CREDENTIAL_SPECS: Record<
   tempomatic: {
     fields: { baseUrl: "hostOrUrl", loginId: "username", password: "password" },
   },
-  belcta: {
+  wms: {
     fields: { loginUrl: "hostOrUrl", userId: "username", password: "password" },
   },
   webedi: {
@@ -125,7 +125,7 @@ function addHostVariants(target: Set<string>, rawHost: string): void {
 }
 
 /**
-- スプレッドシートから取得した Credentials 行を Main プロセスのメモリキャッシュへ格納する。
+ * スプレッドシートから取得した Credentials 行を Main プロセスのメモリキャッシュへ格納する。
  */
 export function setSpreadsheetCredentials(
   rows: readonly CredentialRow[],
@@ -185,7 +185,7 @@ export function clearSpreadsheetCredentialsCache(): void {
 }
 
 /**
-- まだスプレッドシートの Credentials シートが未ロードの場合、オンデマンドで取得する。
+ * まだスプレッドシートの Credentials シートが未ロードの場合、オンデマンドで取得する。
  */
 export async function ensureSpreadsheetCredentialsLoaded(): Promise<void> {
   if (isSheetCredentialsLoaded) {
@@ -275,7 +275,7 @@ function loadFallbackNetworkCredentials(): Map<string, NetworkCredential> {
 }
 
 /**
-- 登録済みの全ネットワークホスト名（定数 + Credentialsシート + フォールバック）を小文字Setで返す。
+ * 登録済みの全ネットワークホスト名（定数 + Credentialsシート + フォールバック）を小文字Setで返す。
  */
 export function getAllowedNetworkHosts(): Set<string> {
   const hosts = new Set<string>();
@@ -297,7 +297,7 @@ export function getAllowedNetworkHosts(): Set<string> {
 }
 
 /**
-- Credentials シートの service カテゴリから任意キーの hostOrUrl を取得する（未設定時は fallback を返す）。
+ * Credentials シートの service カテゴリから任意キーの hostOrUrl を取得する（未設定時は fallback を返す）。
  */
 export function getOptionalServiceUrl(key: string, fallback: string): string {
   const fromSheet = sheetServiceMap.get(key)?.hostOrUrl;
@@ -320,7 +320,7 @@ export function getNetworkCredential(host: string): NetworkCredential | null {
 }
 
 /**
-- ネットワーク共有のUNCパス（例: \\172.25.101.51\IF\EOB棚割\SND）を組み立てる。
+ * ネットワーク共有のUNCパス（例: \\172.25.101.51\IF\EOB棚割\SND）を組み立てる。
  */
 export function getNetworkHostPath(
   hostOrAlias: string,

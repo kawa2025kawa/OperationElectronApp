@@ -113,6 +113,7 @@ export const IPC_CHANNELS = {
     FETCH_SINGLE_STATUS: "operation:fetchSingleJobStatus",
     STATUS_UPDATED: "operation:status-updated",
     POLLING_CYCLE_COMPLETE: "polling-cycle-complete",
+    POLLING_STATE_CHANGED: "operation:pollingStateChanged",
     SAVE_STATUSES_TO_SHEET: "operation:saveStatusesToSheet",
     PREVIEW_STATUS_SYNC_FROM_SHEET: "operation:previewStatusSyncFromSheet",
     LOAD_STATUSES_FROM_SHEET: "operation:loadStatusesFromSheet",
@@ -124,6 +125,7 @@ export interface IpcEventMap {
     notification: OperationStatusNotification,
   ];
   [IPC_CHANNELS.OPERATION.POLLING_CYCLE_COMPLETE]: [];
+  [IPC_CHANNELS.OPERATION.POLLING_STATE_CHANGED]: [isPolling: boolean];
 }
 
 export interface TempomaticUploadTargetFile {

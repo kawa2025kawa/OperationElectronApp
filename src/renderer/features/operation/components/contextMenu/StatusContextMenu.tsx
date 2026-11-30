@@ -5,6 +5,7 @@ import { ContextMenu } from "@base-ui/react/context-menu";
 import clsx from "clsx";
 
 import { CloseButton } from "@renderer/components/ui/button/closeButton/CloseButton";
+import { Tooltip } from "@renderer/components/ui/tooltip/Tooltip";
 import type { JobStatus } from "@shared/types/operation/operationTypes";
 
 import {
@@ -87,9 +88,9 @@ export const StatusContextMenu = memo<StatusContextMenuProps>(
               />
             </div>
 
-            <div className={styles.rowWorkName} title={headerWorkName}>
-              {headerWorkName}
-            </div>
+            <Tooltip content={headerWorkName} side="top" align="start">
+              <div className={styles.rowWorkName}>{headerWorkName}</div>
+            </Tooltip>
 
             {renderStatusItems(primaryItems)}
             {renderStatusItems(secondaryItems)}

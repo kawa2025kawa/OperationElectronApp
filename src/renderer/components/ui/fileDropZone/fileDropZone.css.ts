@@ -3,7 +3,10 @@
 import { globalStyle, style } from "@vanilla-extract/css";
 import { tokens } from "@renderer/styles/tokens/semantic.contract";
 
-import { focusRing } from "@renderer/styles/global/surfaces.css";
+import {
+  focusRing,
+  glassPopupSurfaceRule,
+} from "@renderer/styles/global/surfaces.css";
 
 export const hiddenInput = style({
   display: "none",
@@ -216,6 +219,7 @@ export const dropdownPositioner = style({
 });
 
 export const dropdownMenu = style({
+  ...glassPopupSurfaceRule,
   position: "relative",
   zIndex: tokens.zIndex.base,
   display: "flex",
@@ -227,10 +231,6 @@ export const dropdownMenu = style({
   overflowY: "auto",
   scrollbarGutter: "stable",
   borderRadius: tokens.radius.md,
-  border: `1px solid ${tokens.glass.contextMenu.border}`,
-  backgroundColor: tokens.glass.contextMenu.surface,
-  backdropFilter: `blur(${tokens.glass.contextMenu.blur}) saturate(${tokens.glass.contextMenu.saturation})`,
-  boxShadow: tokens.shadow.contextMenu,
   outline: "none",
 });
 

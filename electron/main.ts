@@ -113,6 +113,7 @@ function createWindow(): void {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
+      backgroundThrottling: false,
       devTools: !app.isPackaged,
     },
   });

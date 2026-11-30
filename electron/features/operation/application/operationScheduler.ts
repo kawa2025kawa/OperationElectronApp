@@ -1,5 +1,8 @@
 // electron/features/operation/application/operationScheduler.ts
 
+import { TZDate } from "@date-fns/tz";
+import { format } from "date-fns";
+import { clearSpreadsheetMasterDataCache } from "@electron/features/masterData/application/spreadsheetMasterDataManager";
 import {
   isAutoWorkType,
   normalizeKanriNo,
@@ -13,10 +16,14 @@ import {
   getStatus,
   onReadyStatus,
   recalculateAllStatuses,
+  registerOperationTargets,
   updateStatus,
   type StatusTarget,
 } from "@electron/features/operation/application/statusManager";
-import { notifyPollingCycleCompleted } from "@electron/features/operation/application/statusState";
+import {
+  notifyPollingCycleCompleted,
+  notifyPollingStateChanged,
+} from "@electron/features/operation/application/statusState";
 import { executeScriptAndApplyStatus } from "@electron/features/operation/application/scriptExecutionService";
 import {
   JOB_STATUS,
@@ -28,11 +35,17 @@ import {
   syncStatuses,
 } from "./operationStatusEvaluator";
 
+const JST_TIME_ZONE = "Asia/Tokyo" as const;
 const POLLING_INTERVAL_MS = 60_000;
 let pollingTimer: NodeJS.Timeout | null = null;
 let isPollingActive = false;
 let isCycleExecuting = false;
+let lastPollingJstDateKey: string | null = null;
 let unsubscribeReadyStatus: (() => void) | null = null;
+
+function getCurrentJstDateKey(): string {
+  return format(new TZDate(new Date(), JST_TIME_ZONE), "yyyy-MM-dd");
+}
 
 const readyQueue: StatusTarget[] = [];
 const queuedKanriNos = new Set<string>();
@@ -148,10 +161,31 @@ function enqueueReadyTarget(target: StatusTarget): void {
   void processReadyQueue();
 }
 
+async function refreshTargetsOnDateRollover(): Promise<void> {
+  const todayKey = getCurrentJstDateKey();
+  if (lastPollingJstDateKey === null) {
+    lastPollingJstDateKey = todayKey;
+    return;
+  }
+
+  if (lastPollingJstDateKey === todayKey) {
+    return;
+  }
+
+  console.info(
+    `[Scheduler] JST日付変更を検知 (${lastPollingJstDateKey} -> ${todayKey})。マスタ・監視対象を再同期します。`,
+  );
+  await clearSpreadsheetMasterDataCache();
+  await registerOperationTargets();
+  lastPollingJstDateKey = todayKey;
+}
+
 async function runPollingCycle(): Promise<void> {
   if (isCycleExecuting || !isPollingActive) return;
   isCycleExecuting = true;
   try {
+    await refreshTargetsOnDateRollover();
+
     const targets = getRegisteredTargets();
     if (targets.length > 0) {
       recalculateAllStatuses();
@@ -179,11 +213,14 @@ function scheduleNextCycle(): void {
 export function startPolling(): void {
   if (isPollingActive) return;
   isPollingActive = true;
+  lastPollingJstDateKey = getCurrentJstDateKey();
   unsubscribeReadyStatus = onReadyStatus(enqueueReadyTarget);
+  notifyPollingStateChanged(true);
   void runPollingCycle();
 }
 
 export function stopPolling(): void {
+  const wasActive = isPollingActive;
   isPollingActive = false;
   if (pollingTimer !== null) {
     clearTimeout(pollingTimer);
@@ -193,4 +230,7 @@ export function stopPolling(): void {
   unsubscribeReadyStatus = null;
   readyQueue.length = 0;
   queuedKanriNos.clear();
+  if (wasActive) {
+    notifyPollingStateChanged(false);
+  }
 }

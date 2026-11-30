@@ -6,13 +6,17 @@ import {
   getActiveFlags,
   getDependencyMasters,
   getDependencyStatuses,
+  getStatus,
   updateStatus,
 } from "@electron/features/operation/application/statusManager";
 import {
   checkJobDependencies,
   formatMissingKanriNos,
 } from "@electron/features/operation/domain/dependencyUtils";
-import { normalizeKanriNo } from "@electron/features/operation/domain/operationRules";
+import {
+  normalizeKanriNo,
+  shouldKeepStatusOnScriptSuccess,
+} from "@electron/features/operation/domain/operationRules";
 import {
   executeSingleScriptJob,
   getScriptExecutionRequirement,
@@ -27,6 +31,11 @@ import {
 import { toErrorMessage } from "@shared/utils/sharedUtils";
 
 export { getScriptExecutionRequirement };
+
+interface ScriptStatusPolicy {
+  readonly keepStatusOnSuccess: boolean;
+  readonly previousStatus?: JobStatus;
+}
 
 const inFlightScripts = new Set<string>();
 
@@ -99,7 +108,7 @@ function validateJobDependencies(kanriNo: string): void {
 
 function finalizeStatus(
   kanriNo: string,
-  status: JobStatus,
+  status: JobStatus | undefined,
   comment: string,
 ): void {
   if (status === JOB_STATUS.SCRIPT_RUNNING) {
@@ -116,25 +125,34 @@ function finalizeStatus(
   });
 }
 
-function applyScriptExecutionResult(kanriNo: string, result: JobResult): void {
-  const status =
-    result.success === false || result.kind === "error"
-      ? JOB_STATUS.ERROR
-      : result.kind === "running"
-        ? JOB_STATUS.SCRIPT_RUNNING
-        : result.kind === "needsAction"
-          ? JOB_STATUS.NEEDS_ACTION
+function applyScriptExecutionResult(
+  kanriNo: string,
+  result: JobResult,
+  policy: ScriptStatusPolicy,
+): void {
+  const isError = result.success === false || result.kind === "error";
+  const isRunning = result.kind === "running";
+  const isNeedsAction = result.kind === "needsAction";
+
+  const status: JobStatus | undefined = isError
+    ? JOB_STATUS.ERROR
+    : isRunning
+      ? JOB_STATUS.SCRIPT_RUNNING
+      : isNeedsAction
+        ? JOB_STATUS.NEEDS_ACTION
+        : policy.keepStatusOnSuccess
+          ? policy.previousStatus
           : JOB_STATUS.SUCCESS;
 
   finalizeStatus(
     kanriNo,
     status,
     result.message ||
-      (status === JOB_STATUS.ERROR
+      (isError
         ? "スクリプト実行失敗"
-        : status === JOB_STATUS.SCRIPT_RUNNING
+        : isRunning
           ? "バックグラウンド監視中"
-          : status === JOB_STATUS.NEEDS_ACTION
+          : isNeedsAction
             ? "要対応"
             : "スクリプト実行完了"),
   );
@@ -143,8 +161,17 @@ function applyScriptExecutionResult(kanriNo: string, result: JobResult): void {
 export async function executeScriptAndApplyStatus(
   kanriNo: string,
   execute: () => Promise<JobResult>,
+  scriptKey?: string,
 ): Promise<JobResult> {
   acquireScriptLock(kanriNo);
+
+  const currentStatus = getStatus(kanriNo)?.status;
+  const policy: ScriptStatusPolicy = {
+    keepStatusOnSuccess: shouldKeepStatusOnScriptSuccess(scriptKey, kanriNo),
+    previousStatus:
+      currentStatus === JOB_STATUS.SCRIPT_RUNNING ? undefined : currentStatus,
+  };
+
   try {
     let result = await execute();
     if (result.success === false || result.kind === "error") {
@@ -153,7 +180,7 @@ export async function executeScriptAndApplyStatus(
         result = await execute();
       }
     }
-    applyScriptExecutionResult(kanriNo, result);
+    applyScriptExecutionResult(kanriNo, result, policy);
     return result;
   } catch (err) {
     finalizeStatus(
@@ -176,12 +203,16 @@ export async function executeManualScript(
   if (!input.ignoreDependencies) validateJobDependencies(kanriNo);
   validateScriptExecutionInput(scriptKey, input.filePath);
 
-  return executeScriptAndApplyStatus(kanriNo, () => {
-    updateStatus({
-      kanriNo,
-      status: JOB_STATUS.SCRIPT_RUNNING,
-      startTime: new Date().toISOString(),
-    });
-    return executeSingleScriptJob(kanriNo, scriptKey, input.filePath);
-  });
+  return executeScriptAndApplyStatus(
+    kanriNo,
+    () => {
+      updateStatus({
+        kanriNo,
+        status: JOB_STATUS.SCRIPT_RUNNING,
+        startTime: new Date().toISOString(),
+      });
+      return executeSingleScriptJob(kanriNo, scriptKey, input.filePath);
+    },
+    scriptKey,
+  );
 }

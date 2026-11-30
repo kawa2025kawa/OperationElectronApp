@@ -82,6 +82,10 @@ export function notifyPollingCycleCompleted(): void {
   sendToAllWindows(IPC_CHANNELS.OPERATION.POLLING_CYCLE_COMPLETE);
 }
 
+export function notifyPollingStateChanged(isPolling: boolean): void {
+  sendToAllWindows(IPC_CHANNELS.OPERATION.POLLING_STATE_CHANGED, isPolling);
+}
+
 export function notifyReady(target: StatusTarget): void {
   for (const listener of readyStatusListeners) {
     try {

@@ -1,6 +1,7 @@
 // src/renderer/components/ui/tooltip/tooltip.css.ts
 
 import { style } from "@vanilla-extract/css";
+import { glassPopupSurfaceRule } from "@renderer/styles/global/surfaces.css";
 import { tokens } from "@renderer/styles/tokens/semantic.contract";
 
 export const positioner = style({
@@ -9,13 +10,10 @@ export const positioner = style({
 });
 
 export const popup = style({
+  ...glassPopupSurfaceRule,
   maxWidth: "360px",
   padding: `${tokens.space.xs} ${tokens.space.sm}`,
   borderRadius: tokens.radius.sm,
-  border: `1px solid ${tokens.glass.contextMenu.border}`,
-  backgroundColor: tokens.glass.contextMenu.surface,
-  backdropFilter: `blur(${tokens.glass.contextMenu.blur}) saturate(${tokens.glass.contextMenu.saturation})`,
-  boxShadow: tokens.shadow.contextMenu,
   color: tokens.color.text.hover,
   fontFamily: tokens.font.base,
   fontSize: tokens.font.size.xs,

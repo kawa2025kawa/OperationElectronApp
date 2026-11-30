@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import { Toggle } from "@base-ui/react/toggle";
+import { Tooltip } from "@renderer/components/ui/tooltip/Tooltip";
 import { tokens } from "@renderer/styles/tokens/semantic.contract";
 
 import { usePollingToggleButton } from "./usePollingToggleButton";
@@ -79,68 +80,69 @@ export const PollingToggleButton = memo(() => {
     : "--";
 
   return (
-    <Toggle
-      type="button"
-      tabIndex={-1}
-      onFocus={(event) => event.currentTarget.blur()}
-      className={styles.button}
-      pressed={isPolling}
-      aria-label={isPolling ? "SYSTEM ONLINE" : "SYSTEM OFFLINE"}
-      title={title}
-      onClick={handleClick}
-    >
-      {/* 7セグメントLED用のブランドグラデーション定義 */}
-      <svg
-        width="0"
-        height="0"
-        style={{ position: "absolute" }}
-        aria-hidden="true"
+    <Tooltip content={title} onlyWhenTruncated={false}>
+      <Toggle
+        type="button"
+        tabIndex={-1}
+        onFocus={(event) => event.currentTarget.blur()}
+        className={styles.button}
+        pressed={isPolling}
+        aria-label={isPolling ? "SYSTEM ONLINE" : "SYSTEM OFFLINE"}
+        onClick={handleClick}
       >
-        <defs>
-          <linearGradient
-            id="polling-brand-gradient"
-            gradientUnits="userSpaceOnUse"
-            x1="0"
-            y1="0"
-            x2="18"
-            y2="28"
-          >
-            <stop offset="0%" stopColor={tokens.color.accent.base} />
-            <stop offset="100%" stopColor={tokens.color.accent.neonCyan} />
-          </linearGradient>
-        </defs>
-      </svg>
+        {/* 7セグメントLED用のブランドグラデーション定義 */}
+        <svg
+          width="0"
+          height="0"
+          style={{ position: "absolute" }}
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient
+              id="polling-brand-gradient"
+              gradientUnits="userSpaceOnUse"
+              x1="0"
+              y1="0"
+              x2="18"
+              y2="28"
+            >
+              <stop offset="0%" stopColor={tokens.color.accent.base} />
+              <stop offset="100%" stopColor={tokens.color.accent.neonCyan} />
+            </linearGradient>
+          </defs>
+        </svg>
 
-      <span className={styles.statusGroup}>
-        <span className={styles.indicator}>
-          <span className={styles.dot} />
-        </span>
+        <span className={styles.statusGroup}>
+          <span className={styles.indicator}>
+            <span className={styles.dot} />
+          </span>
 
-        <span className={styles.label}>
-          <span className={styles.textSpan}>
-            {isPolling ? "SYSTEM ONLINE" : "SYSTEM OFFLINE"}
+          <span className={styles.label}>
+            <span className={styles.textSpan}>
+              {isPolling ? "SYSTEM ONLINE" : "SYSTEM OFFLINE"}
+            </span>
           </span>
         </span>
-      </span>
 
-      <span className={styles.embeddedClock} aria-hidden="true">
-        <span className={styles.clockCaption}>
-          {isSyncingNow ? "POLLING" : "NEXT"}
-        </span>
+        <span className={styles.embeddedClock} aria-hidden="true">
+          <span className={styles.clockCaption}>
+            {isSyncingNow ? "POLLING" : "NEXT"}
+          </span>
 
-        <span className={styles.segmentRow}>
-          {isSyncingNow ? (
-            <span className={styles.syncText}>SYNC</span>
-          ) : (
-            <>
-              <SevenSegmentDigit char={twoDigits[0]} />
-              <SevenSegmentDigit char={twoDigits[1]} />
-              <span className={styles.unitText}>S</span>
-            </>
-          )}
+          <span className={styles.segmentRow}>
+            {isSyncingNow ? (
+              <span className={styles.syncText}>SYNC</span>
+            ) : (
+              <>
+                <SevenSegmentDigit char={twoDigits[0]} />
+                <SevenSegmentDigit char={twoDigits[1]} />
+                <span className={styles.unitText}>S</span>
+              </>
+            )}
+          </span>
         </span>
-      </span>
-    </Toggle>
+      </Toggle>
+    </Tooltip>
   );
 });
 

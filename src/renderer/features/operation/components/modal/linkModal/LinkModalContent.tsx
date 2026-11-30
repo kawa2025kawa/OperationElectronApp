@@ -2,6 +2,7 @@
 
 import { memo, useCallback } from "react";
 import { EmptyState } from "@renderer/components/ui/emptyState/EmptyState";
+import { Tooltip } from "@renderer/components/ui/tooltip/Tooltip";
 import { operationService } from "@renderer/features/operation/service/operationService";
 import type { LinkConfig } from "@renderer/features/operation/utils/operationActionUtils";
 import type { GlobalModalComponent } from "@renderer/types/modal";
@@ -37,9 +38,9 @@ export const LinkModalContent: GlobalModalComponent<LinkModalContentProps> =
                   {item.key}
                 </button>
                 <div className={styles.flexCell}>
-                  <div className={styles.cellValue} title={item.url}>
-                    {item.url}
-                  </div>
+                  <Tooltip content={item.url} side="top" align="start">
+                    <div className={styles.cellValue}>{item.url}</div>
+                  </Tooltip>
                 </div>
               </div>
             ))

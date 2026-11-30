@@ -1,10 +1,14 @@
-﻿// src/renderer/components/ui/toast/pollingToast.css.ts
+// src/renderer/components/ui/toast/pollingToast.css.ts
 
 import { style, styleVariants } from "@vanilla-extract/css";
 import { tokens } from "@renderer/styles/tokens/semantic.contract";
-import { focusRing } from "@renderer/styles/global/surfaces.css";
+import {
+  focusRing,
+  glassPopupSurfaceRule,
+} from "@renderer/styles/global/surfaces.css";
 
 export const panel = style({
+  ...glassPopupSurfaceRule,
   position: "fixed",
   top: "110px",
   right: "25px",
@@ -17,11 +21,6 @@ export const panel = style({
   padding: tokens.space.sm,
   borderRadius: tokens.radius.lg,
   boxSizing: "border-box",
-
-  border: `1px solid ${tokens.glass.contextMenu.border}`,
-  backgroundColor: tokens.glass.contextMenu.surface,
-  backdropFilter: `blur(${tokens.glass.contextMenu.blur}) saturate(${tokens.glass.contextMenu.saturation})`,
-  boxShadow: tokens.shadow.contextMenu,
 });
 
 export const header = style({

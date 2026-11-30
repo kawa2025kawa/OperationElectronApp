@@ -27,7 +27,7 @@ const CONFIG = {
 } as const;
 
 /**
-- ベルク勤怠管理システム（BELCTA）へログインし、業務日付を確認する。
+ * ベルク勤怠管理システム（BELCTA / WMS）へログインし、業務日付を確認する。
  */
 export async function runJobN250(): Promise<JobResult> {
   console.info(`[N250][Runner] runJobN250開始: ${new Date().toISOString()}`);
@@ -35,7 +35,8 @@ export async function runJobN250(): Promise<JobResult> {
   return runJobWithLogger(
     "業務日付の取得・検証に失敗しました",
     async (logger) => {
-      const { loginUrl, userId, password } = await getServiceCredentialAsync("belcta");
+      const { loginUrl, userId, password } =
+        await getServiceCredentialAsync("wms");
 
       const expectedDate = format(addDays(new Date(), 1), "yyyy/MM/dd");
       const result = await fetchAndValidateBusinessDate(
@@ -48,7 +49,7 @@ export async function runJobN250(): Promise<JobResult> {
       console.info("[N250][Runner] 業務日付取得結果:", {
         取得日時: new Date().toISOString(),
         期待する翌日: result.expectedDate,
-        BELCTA取得日付: result.actualDate,
+        取得日付: result.actualDate,
         一致判定: result.isMatched,
       });
 

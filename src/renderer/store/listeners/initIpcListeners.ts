@@ -38,9 +38,17 @@ export function setupInitIpcListeners(getState: GetAppState): void {
     },
   );
 
+  const unbindPollingState = window.electronAPI.on(
+    IPC_CHANNELS.OPERATION.POLLING_STATE_CHANGED,
+    (isPolling) => {
+      getState().syncPollingState(isPolling);
+    },
+  );
+
   cleanupIpcListeners = () => {
     unbindStatus();
     unbindPolling();
+    unbindPollingState();
     cleanupIpcListeners = null;
   };
 }

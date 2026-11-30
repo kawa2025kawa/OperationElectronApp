@@ -6,6 +6,7 @@ import {
   brandGradientText,
   brandGradientTextRule,
   createBeforeGlowRule,
+  glassPopupSurfaceRule,
 } from "@renderer/styles/global/surfaces.css";
 
 export const menuButton = style([
@@ -53,6 +54,7 @@ export const menuDropdownPositioner = style({
 });
 
 export const menuDropdownContent = style({
+  ...glassPopupSurfaceRule,
   position: "relative",
   zIndex: tokens.zIndex.base,
   display: "flex",
@@ -63,11 +65,6 @@ export const menuDropdownContent = style({
   maxHeight: "var(--available-height, 60vh)",
   overflow: "hidden",
   borderRadius: tokens.radius.lg,
-
-  border: `1px solid ${tokens.glass.contextMenu.border}`,
-  backgroundColor: tokens.glass.contextMenu.surface,
-  backdropFilter: `blur(${tokens.glass.contextMenu.blur}) saturate(${tokens.glass.contextMenu.saturation})`,
-  boxShadow: tokens.shadow.contextMenu,
 
   opacity: 1,
   transition: "opacity 180ms ease-out",

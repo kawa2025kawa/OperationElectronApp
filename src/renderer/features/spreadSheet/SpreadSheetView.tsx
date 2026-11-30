@@ -11,7 +11,6 @@ import {
   type SheetData,
   type SheetId,
 } from "@shared/types/spreadsheet/spreadsheetTypes";
-import { MODAL_SIZES } from "@renderer/types/modal";
 
 import {
   ScheduleModalContent,
@@ -34,11 +33,6 @@ import { ShopModalContent } from "./shop/modal/ShopModalContent";
 import { getShopRowId, SHOP_COLUMNS } from "./shop/table/shopTableConfig";
 import { resolveScheduleBaseDate } from "./utils/spreadsheetDateUtils";
 import * as styles from "./spreadSheetView.css";
-
-interface ModalDimension {
-  readonly width: string;
-  readonly height: string;
-}
 
 type SheetRow<T extends SheetId> = SheetData<T>[number];
 type OpenSpreadsheetModal = AppState["openGlobalModal"];
@@ -119,16 +113,8 @@ function createScheduleSheetView<
     baseDate?: Date,
   ) => SpreadSheetTableProps<SheetRow<T>>["columns"];
   getRowId: (row: SheetRow<T>, index: number) => string;
-  modalSize: ModalDimension;
 }) {
-  const {
-    displayName,
-    sheetId,
-    updatedAtKey,
-    getColumns,
-    getRowId,
-    modalSize,
-  } = params;
+  const { displayName, sheetId, updatedAtKey, getColumns, getRowId } = params;
 
   const Component = memo(function ScheduleSheetView() {
     const updatedAt = useAppStore(
@@ -146,10 +132,7 @@ function createScheduleSheetView<
           createElement(ScheduleModalContent, {
             data: row as ScheduleModalContentProps["data"],
           }),
-          {
-            title: row.name || "",
-            ...modalSize,
-          },
+          { title: row.name || "" },
         );
       },
       [],
@@ -176,7 +159,6 @@ export const JugyoinView = createScheduleSheetView({
   updatedAtKey: "jugyoinUpdatedAt",
   getColumns: getJugyoinColumns,
   getRowId: getJugyoinRowId,
-  modalSize: MODAL_SIZES.ULTRA_WIDE_21_9,
 });
 
 export const KokyuhyoView = createScheduleSheetView({
@@ -185,7 +167,6 @@ export const KokyuhyoView = createScheduleSheetView({
   updatedAtKey: "kokyuhyoUpdatedAt",
   getColumns: getKokyuhyoColumns,
   getRowId: getKokyuhyoRowId,
-  modalSize: MODAL_SIZES.KOKYUHYO,
 });
 
 export const ShopView = memo(function ShopView() {
@@ -193,7 +174,6 @@ export const ShopView = memo(function ShopView() {
     (row: PublicShop, openModal: OpenSpreadsheetModal) => {
       openModal(createElement(ShopModalContent, { data: row }), {
         title: row.shopName || "",
-        ...MODAL_SIZES.SHOP,
       });
     },
     [],

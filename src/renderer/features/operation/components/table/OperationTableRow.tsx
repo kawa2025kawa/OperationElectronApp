@@ -5,6 +5,7 @@ import { useTable, type Row } from "@tanstack/react-table";
 import { clsx } from "clsx";
 
 import { StatusBadge } from "@renderer/components/ui/badge/StatusBadge";
+import { Tooltip } from "@renderer/components/ui/tooltip/Tooltip";
 import { useAppStore } from "@renderer/store";
 import type { OperationViewItem } from "@shared/types/operation/operationTypes";
 
@@ -81,6 +82,8 @@ export const OperationTableRow = memo(function OperationTableRow({
           | OperationColumnMeta
           | undefined;
         const align = meta?.align ?? "left";
+        const rawValue = cell.getValue();
+        const cellText = typeof rawValue === "string" ? rawValue : "";
 
         return (
           <td
@@ -97,9 +100,11 @@ export const OperationTableRow = memo(function OperationTableRow({
                 </div>
               </div>
             ) : (
-              <span className={styles.cellText}>
-                <table.FlexRender cell={cell} />
-              </span>
+              <Tooltip content={cellText} side="top" align="start">
+                <span className={styles.cellText}>
+                  <table.FlexRender cell={cell} />
+                </span>
+              </Tooltip>
             )}
           </td>
         );

@@ -39,6 +39,7 @@ export interface UiStateSlice extends ActiveFlags {
   isPolling: boolean;
   lastPollTime: number | null;
   updateLastPollTime: () => void;
+  syncPollingState: (isPolling: boolean) => void;
   startPolling: () => Promise<void>;
   stopPolling: () => Promise<void>;
 
@@ -111,6 +112,10 @@ export const createUiStateSlice: StateCreator<
     updateLastPollTime: () =>
       set((state) => {
         state.lastPollTime = Date.now();
+      }),
+    syncPollingState: (isPolling) =>
+      set((state) => {
+        state.isPolling = isPolling;
       }),
     startPolling: () =>
       enqueuePollingTransition(async () => {

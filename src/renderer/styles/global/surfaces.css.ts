@@ -15,6 +15,14 @@ export const brandGradientTextRule: StyleRule = {
 /** ブランドグラデーションによるテキストクリップ */
 export const brandGradientText = style(brandGradientTextRule);
 
+/** ツールチップ・コンテキストメニュー等のすりガラス調ポップアップ共通サーフェス */
+export const glassPopupSurfaceRule: StyleRule = {
+  border: `1px solid ${tokens.glass.contextMenu.border}`,
+  backgroundColor: tokens.glass.contextMenu.surface,
+  backdropFilter: `blur(${tokens.glass.contextMenu.blur}) saturate(${tokens.glass.contextMenu.saturation})`,
+  boxShadow: tokens.shadow.contextMenu,
+};
+
 /** ::before 疑似要素を用いた GPU 合成ネオングロー用ルールを生成する */
 export function createBeforeGlowRule(
   boxShadow: string,
@@ -39,8 +47,8 @@ export function createBeforeGlowRule(
 }
 
 /**
- * ホバー時にシアン発光（::before 疑似要素のフェード）と文字色ハイライトを
- * 行・カード単位で発火させる共通サーフェススタイル
+- ホバー時にシアン発光（::before 疑似要素のフェード）と文字色ハイライトを
+- 行・カード単位で発火させる共通サーフェススタイル
  */
 export const interactiveGlowCard = style({
   position: "relative",

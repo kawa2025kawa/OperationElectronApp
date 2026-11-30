@@ -163,11 +163,16 @@ export async function syncStatuses(targets: StatusTarget[]): Promise<void> {
         return;
       }
 
-      if (!canSyncTrackerStatus(getStatus(kanriNo))) return;
+      const currentStatus = getStatus(kanriNo);
+      if (!canSyncTrackerStatus(currentStatus)) return;
 
       try {
         const trackerStatus = await fetchTrackerStatus(target);
-        if (trackerStatus) {
+        if (
+          trackerStatus &&
+          trackerStatus.status !== JOB_STATUS.SCHEDULED &&
+          trackerStatus.status !== JOB_STATUS.WAITING
+        ) {
           applyTrackerStatus(trackerStatus);
           return;
         }

@@ -1,12 +1,14 @@
-// src/renderer/features/spreadSheet/components/table/SpreadSheetTable.tsx
+// src/renderer/features/spreadsheet/components/table/SpreadSheetTable.tsx
 
 import type { ReactNode } from "react";
 import type { RowData, TableOptions } from "@tanstack/react-table";
 import { clsx } from "clsx";
 
 import { EmptyState } from "@renderer/components/ui/emptyState/EmptyState";
+import { Tooltip } from "@renderer/components/ui/tooltip/Tooltip";
 import {
   getColumnAlign,
+  getSpreadSheetCellText,
   type SpreadSheetTableFeatures,
 } from "./spreadsheetTableConfig";
 import { SpreadSheetTableHeader } from "./SpreadSheetTableHeader";
@@ -128,7 +130,9 @@ export function SpreadSheetTable<TData extends RowData>({
                 >
                   {row.getAllCells().map((cell) => {
                     const align = getColumnAlign(cell.column.columnDef.meta);
-                    const holiday = isHolidayCell?.(cell.getValue()) ?? false;
+                    const rawValue = cell.getValue();
+                    const holiday = isHolidayCell?.(rawValue) ?? false;
+                    const cellText = getSpreadSheetCellText(rawValue);
 
                     return (
                       <td
@@ -138,14 +142,16 @@ export function SpreadSheetTable<TData extends RowData>({
                           styles.alignVariants[align],
                         )}
                       >
-                        <span
-                          className={clsx(
-                            styles.cellText,
-                            holiday && styles.cellTextHoliday,
-                          )}
-                        >
-                          <table.FlexRender cell={cell} />
-                        </span>
+                        <Tooltip content={cellText} side="top" align="start">
+                          <span
+                            className={clsx(
+                              styles.cellText,
+                              holiday && styles.cellTextHoliday,
+                            )}
+                          >
+                            <table.FlexRender cell={cell} />
+                          </span>
+                        </Tooltip>
                       </td>
                     );
                   })}

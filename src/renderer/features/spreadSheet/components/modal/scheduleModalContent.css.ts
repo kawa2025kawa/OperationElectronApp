@@ -63,8 +63,9 @@ export const tableGrid = style([
   {
     display: "grid",
     flex: 1,
-    minHeight: 0,
+    minHeight: "120px",
     gridTemplateColumns: "minmax(80px, 1.2fr) minmax(60px, 1fr) 2.5fr 3.5fr",
+    gridTemplateRows: "repeat(3, minmax(28px, 1fr))",
     padding: tokens.space.sm,
     borderRadius: tokens.radius.lg,
     boxShadow: tokens.shadow.raised.md,

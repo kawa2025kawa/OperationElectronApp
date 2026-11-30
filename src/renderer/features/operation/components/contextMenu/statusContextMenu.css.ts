@@ -2,6 +2,7 @@
 
 import { style, styleVariants } from "@vanilla-extract/css";
 
+import { glassPopupSurfaceRule } from "@renderer/styles/global/surfaces.css";
 import { tokens } from "@renderer/styles/tokens/semantic.contract";
 import { JOB_STATUS } from "@shared/types/operation/operationTypes";
 
@@ -10,6 +11,7 @@ export const positioner = style({
 });
 
 export const content = style({
+  ...glassPopupSurfaceRule,
   position: "relative",
   zIndex: tokens.zIndex.base,
   display: "grid",
@@ -20,11 +22,6 @@ export const content = style({
   padding: tokens.space.md,
   borderRadius: tokens.radius.lg,
   boxSizing: "border-box",
-
-  border: `1px solid ${tokens.glass.contextMenu.border}`,
-  backgroundColor: tokens.glass.contextMenu.surface,
-  backdropFilter: `blur(${tokens.glass.contextMenu.blur}) saturate(${tokens.glass.contextMenu.saturation})`,
-  boxShadow: tokens.shadow.contextMenu,
 });
 
 // 1段目: KanriNo + 右上 CloseButton（3列貫通）

@@ -40,10 +40,10 @@ export function isSameJstDay(value: string): boolean {
 // 周期指定が月日・週・曜日などの条件に一致するか判定する。
 function matchesCycle(cycleValue: string, today: JstDateParts): boolean {
   return cycleValue.split(/[,，、]/).some((rawRule) => {
-    const rule = rawRule.trim();
+    const rule = cleanDashCell(rawRule);
     if (!rule) return false;
 
-    if (/^(月末|末日)$/.test(rule)) {
+    if (/^(?:月次\s*[（(]\s*)?(月末|末日)(?:\s*[）)])?$/.test(rule)) {
       return today.day === today.lastDay;
     }
 
