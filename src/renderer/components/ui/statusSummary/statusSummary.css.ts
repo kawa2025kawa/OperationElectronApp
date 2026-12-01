@@ -39,7 +39,7 @@ export const container = style({
   display: "flex",
   alignItems: "center",
   justifyContent: "space-between",
-  gap: tokens.space.sm,
+  gap: "clamp(4px, 0.8vw, 12px)",
   width: "100%",
   flex: 1,
   minWidth: 0,
@@ -52,8 +52,8 @@ export const statusItem = style({
   flexDirection: "column",
   alignItems: "center",
   gap: tokens.space.xs,
-  flex: 1,
-  minWidth: "max-content",
+  flex: "1 1 0",
+  minWidth: 0,
   background: "none",
   border: "none",
   padding: 0,
@@ -75,14 +75,16 @@ export const valueBadge = style({
   justifyContent: "center",
   width: "100%",
   height: "32px",
+  paddingInline: "4px",
   borderRadius: tokens.radius.md,
   fontFamily: tokens.font.mono,
-  fontSize: tokens.font.size.md,
+  fontSize: "clamp(0.75rem, 1.1vw, 1rem)",
   fontWeight: tokens.font.weight.bold,
   backgroundColor: tokens.color.bg.base,
   boxShadow: tokens.shadow.raised.low,
   border: "2px solid transparent",
   boxSizing: "border-box",
+  whiteSpace: "nowrap",
   transition: `border-color ${tokens.transition.ease}, box-shadow ${tokens.transition.ease}`,
 
   "::before": {
@@ -115,12 +117,16 @@ export const valueBadge = style({
 });
 
 export const label = style({
-  fontSize: tokens.font.size.xs,
+  width: "100%",
+  textAlign: "center",
+  fontSize: "clamp(0.625rem, 0.8vw, 0.75rem)",
   fontWeight: tokens.font.weight.bold,
   color: tokens.color.text.base,
   textTransform: "uppercase",
-  letterSpacing: "0.05em",
+  letterSpacing: "0.03em",
   whiteSpace: "nowrap",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
   transition: `color ${tokens.transition.ease}`,
   selectors: {
     [`${statusItem}:hover &`]: {

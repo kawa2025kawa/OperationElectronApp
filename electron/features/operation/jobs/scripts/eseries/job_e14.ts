@@ -2,7 +2,7 @@
 
 import path from "node:path";
 import fs from "fs-extra";
-import * as ExcelJS from "exceljs";
+import ExcelJS from "exceljs";
 import { subMonths } from "date-fns";
 import type { JobResult } from "@shared/types/operation/operationTypes";
 
@@ -93,6 +93,7 @@ export async function runJobE14(
         filePaths: processedFiles.map((file) => file.outputPath),
         outputDir: baseDir,
         zipPrefix,
+        appendDateSuffix: false,
       });
 
       if (!outputZipPath) {

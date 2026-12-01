@@ -14,7 +14,11 @@ import {
 } from "@tanstack/react-table";
 
 import { usePersistentScroll } from "@renderer/hooks/usePersistentScroll";
-import { useTableVirtualizer } from "@renderer/hooks/useTableVirtualizer";
+import {
+  useTableVirtualizer,
+  type TableRowVirtualizer,
+} from "@renderer/hooks/useTableVirtualizer";
+import { useIsViewActive } from "@renderer/layout/MainView";
 import { useAppStore } from "@renderer/store";
 import { createRegistryGlobalFilter } from "@renderer/features/table/utils/tableSearchUtils";
 import {
@@ -33,7 +37,9 @@ export function useSpreadSheetTable<TData extends RowData>(
 ) {
   "use no memo";
 
+  const isViewActive = useIsViewActive();
   const headerWrapperRef = useRef<HTMLDivElement | null>(null);
+  const virtualizerRef = useRef<TableRowVirtualizer | null>(null);
   const currentView = useAppStore((state) => state.currentView);
   const searchTerm = useAppStore((state) => state.searchTerm);
   const deferredSearchTerm = useDeferredValue(searchTerm);
@@ -68,12 +74,21 @@ export function useSpreadSheetTable<TData extends RowData>(
     }
   }, []);
 
+  const handleAfterRestore = useCallback(
+    ({ top }: { top: number; left: number }) => {
+      virtualizerRef.current?.scrollToOffset(top, { align: "start" });
+    },
+    [],
+  );
+
   const { containerRef, handleScroll } = usePersistentScroll<HTMLDivElement>({
     scrollKey: currentView,
     canRestore: safeRows.length > 0,
+    isActive: isViewActive,
     isFiltered: Boolean(deferredSearchTerm.trim()),
     restoreTrigger: safeRows,
     onHorizontalSync: syncHeaderScrollLeft,
+    onAfterRestore: handleAfterRestore,
   });
 
   useLayoutEffect(() => {
@@ -97,6 +112,7 @@ export function useSpreadSheetTable<TData extends RowData>(
     count: tableRows.length,
     containerRef,
     overscan: VIRTUAL_OVERSCAN_COUNT,
+    virtualizerRef,
   });
 
   return {

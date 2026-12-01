@@ -1,6 +1,6 @@
 // src/renderer/layout/MainView.tsx
 
-import { memo, useEffect, useState } from "react";
+import { createContext, memo, useContext, useEffect, useState } from "react";
 
 import { Footer } from "@renderer/components/layout/footer/Footer";
 import { Navbar } from "@renderer/components/layout/navbar/Navbar";
@@ -9,6 +9,10 @@ import { APP_REGISTRY, type AppViewId } from "@renderer/registry/appRegistry";
 import { useAppStore } from "@renderer/store";
 
 import * as styles from "./mainView.css";
+
+const ViewActivityContext = createContext<boolean>(true);
+
+export const useIsViewActive = (): boolean => useContext(ViewActivityContext);
 
 export const UnknownView = ({ view }: { readonly view: string }) => (
   <div className={styles.unknownViewContainer}>
@@ -50,13 +54,14 @@ export const MainView = memo(function MainView() {
               const isActive = viewId === currentView;
 
               return (
-                <div
-                  key={viewId}
-                  aria-hidden={!isActive}
-                  className={styles.viewPane[isActive ? "active" : "hidden"]}
-                >
-                  <ViewComponent />
-                </div>
+                <ViewActivityContext.Provider key={viewId} value={isActive}>
+                  <div
+                    aria-hidden={!isActive}
+                    className={styles.viewPane[isActive ? "active" : "hidden"]}
+                  >
+                    <ViewComponent />
+                  </div>
+                </ViewActivityContext.Provider>
               );
             })}
 

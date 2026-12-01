@@ -18,6 +18,7 @@ export const root = style({
   width: "100%",
   height: "100%",
   minHeight: 0,
+  minWidth: 0,
   gap: tokens.space.md,
   isolation: "isolate",
 });
@@ -27,6 +28,7 @@ export const tabBar = style({
   display: "flex",
   alignItems: "center",
   width: "100%",
+  minWidth: 0,
   height: tokens.size.controlHeight,
   padding: tokens.space.xs,
   borderRadius: tokens.radius.full,
@@ -34,7 +36,16 @@ export const tabBar = style({
   boxShadow: tokens.shadow.pressed.high,
   boxSizing: "border-box",
   flexShrink: 0,
+  overflowX: "auto",
+  overflowY: "hidden",
+  scrollbarWidth: "none",
   isolation: "isolate",
+
+  selectors: {
+    "&::-webkit-scrollbar": {
+      display: "none",
+    },
+  },
 });
 
 export const tabSlider = style({
@@ -53,19 +64,19 @@ export const tabButton = style([
   focusRing,
   {
     ...elevatedLayer,
-    flex: 1,
+    flex: "1 0 auto",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     height: "100%",
-    padding: "0 0.75rem",
+    padding: "0 clamp(0.5rem, 1.2vw, 0.85rem)",
     border: "none",
     borderRadius: tokens.radius.full,
     outline: "none",
     cursor: "pointer",
     backgroundColor: "transparent",
     fontFamily: tokens.font.base,
-    fontSize: tokens.font.size.sm,
+    fontSize: "clamp(0.75rem, 1vw, 0.875rem)",
     fontWeight: tokens.font.weight.bold,
     color: tokens.color.text.base,
     transition: `color ${tokens.transition.fast}`,
@@ -97,6 +108,7 @@ export const panel = style({
   flexDirection: "column",
   flex: 1,
   minHeight: 0,
+  minWidth: 0,
   overflowY: "auto",
   gap: tokens.space.md,
   padding: "4px",

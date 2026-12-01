@@ -1,4 +1,4 @@
-﻿// src/renderer/components/layout/navbar/navbar.css.ts
+// src/renderer/components/layout/navbar/navbar.css.ts
 
 import { style } from "@vanilla-extract/css";
 import { tokens } from "@renderer/styles/tokens/semantic.contract";
@@ -8,13 +8,21 @@ export const container = style({
   display: "flex",
   alignItems: "center",
   height: "80px",
-  paddingInline: tokens.space.lg,
-  gap: tokens.space.xl,
+  paddingInline: "clamp(12px, 2vw, 24px)",
+  gap: "clamp(8px, 2vw, 32px)",
   backgroundColor: tokens.color.bg.base,
   boxShadow: tokens.shadow.raised.high,
   zIndex: tokens.zIndex.content,
   position: "relative",
   isolation: "isolate",
+  boxSizing: "border-box",
+  minWidth: 0,
+
+  "@media": {
+    "screen and (max-width: 768px)": {
+      height: "64px",
+    },
+  },
 });
 
 export const logoText = style([
@@ -27,7 +35,7 @@ export const logoText = style([
     flexShrink: 0,
 
     "@media": {
-      "screen and (max-width: 850px)": {
+      "screen and (max-width: 1024px)": {
         display: "none",
       },
     },
@@ -44,13 +52,13 @@ export const centerItem = style({
 });
 
 export const centerSummaryWrapper = style({
-  width: "80%",
+  width: "min(100%, 880px)",
   flexShrink: 1,
   minWidth: 0,
   isolation: "isolate",
 
   "@media": {
-    "screen and (max-width: 900px)": {
+    "screen and (max-width: 680px)": {
       display: "none",
     },
   },
@@ -66,7 +74,7 @@ export const summaryPlaceholder = style([
 export const rightGroup = style({
   display: "flex",
   alignItems: "center",
-  gap: tokens.space.md,
+  gap: tokens.space.sm,
   flexShrink: 0,
   isolation: "isolate",
 });

@@ -1,6 +1,7 @@
 // src/renderer/features/spreadSheet/SpreadSheetView.tsx
 
 import { createElement, memo, useCallback, useMemo, type ReactNode } from "react";
+import { IconBuildingStore, IconUser } from "@tabler/icons-react";
 import { useShallow } from "zustand/shallow";
 
 import { AuthView } from "@renderer/features/auth/AuthView";
@@ -132,7 +133,10 @@ function createScheduleSheetView<
           createElement(ScheduleModalContent, {
             data: row as ScheduleModalContentProps["data"],
           }),
-          { title: row.name || "" },
+          {
+            title: row.name || "",
+            titleIcon: createElement(IconUser, { size: 22, stroke: 2 }),
+          },
         );
       },
       [],
@@ -172,8 +176,11 @@ export const KokyuhyoView = createScheduleSheetView({
 export const ShopView = memo(function ShopView() {
   const handleOpenModal = useCallback(
     (row: PublicShop, openModal: OpenSpreadsheetModal) => {
+      const shopTitle = [row.shopCode, row.shopName].filter(Boolean).join(".");
+
       openModal(createElement(ShopModalContent, { data: row }), {
-        title: row.shopName || "",
+        title: shopTitle,
+        titleIcon: createElement(IconBuildingStore, { size: 22, stroke: 2 }),
       });
     },
     [],

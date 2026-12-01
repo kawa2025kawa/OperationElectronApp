@@ -42,7 +42,7 @@ export const OperationView = memo(function OperationView() {
   const [, startTransition] = useTransition();
 
   const isSummaryFilterActive =
-    currentMode !== VIEW_MODES.IRREGULAR && summaryStatusFilter !== null;
+    summaryStatusFilter !== null;
 
   const rows = useMemo(
     () =>

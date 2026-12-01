@@ -16,6 +16,7 @@ import {
   useTableVirtualizer,
   type TableRowVirtualizer,
 } from "@renderer/hooks/useTableVirtualizer";
+import { useIsViewActive } from "@renderer/layout/MainView";
 import { VIEW_MODES } from "@renderer/registry/appRegistry";
 import { createRegistryGlobalFilter } from "@renderer/features/table/utils/tableSearchUtils";
 import { useAppStore } from "@renderer/store";
@@ -39,6 +40,7 @@ import { useOperationTableContextMenuStore } from "./useOperationTableContextMen
 export function useOperationTable() {
   "use no memo";
 
+  const isViewActive = useIsViewActive();
   const headerContainerRef = useRef<HTMLDivElement | null>(null);
   const virtualizerRef = useRef<TableRowVirtualizer | null>(null);
 
@@ -47,7 +49,6 @@ export function useOperationTable() {
     currentMode,
     searchTerm,
     summaryStatusFilter,
-    setSummaryStatusFilter,
     setSelectedId,
     tableRows,
     tableRowsMode,
@@ -63,7 +64,6 @@ export function useOperationTable() {
       currentMode: state.currentMode,
       searchTerm: state.searchTerm,
       summaryStatusFilter: state.summaryStatusFilter,
-      setSummaryStatusFilter: state.setSummaryStatusFilter,
       setSelectedId: state.setSelectedId,
       tableRows: state.tableRows,
       tableRowsMode: state.tableRowsMode,
@@ -79,12 +79,6 @@ export function useOperationTable() {
   const deferredSearchTerm = useDeferredValue(searchTerm);
 
   useEffect(() => {
-    if (currentMode === VIEW_MODES.IRREGULAR && summaryStatusFilter !== null) {
-      setSummaryStatusFilter(null);
-    }
-  }, [currentMode, summaryStatusFilter, setSummaryStatusFilter]);
-
-  useEffect(() => {
     if (tableRowsMode !== currentMode) {
       void fetchTableData(currentMode).catch((error: unknown) => {
         console.error("[OperationTable] Failed to load table data:", error);
@@ -92,8 +86,7 @@ export function useOperationTable() {
     }
   }, [currentMode, tableRowsMode, fetchTableData]);
 
-  const isSummaryFilterActive =
-    currentMode !== VIEW_MODES.IRREGULAR && summaryStatusFilter !== null;
+  const isSummaryFilterActive = summaryStatusFilter !== null;
 
   useEffect(() => {
     if (!isSummaryFilterActive) return;
@@ -127,11 +120,8 @@ export function useOperationTable() {
     ],
   );
 
-  const activeStatusFilter =
-    currentMode === VIEW_MODES.IRREGULAR ? null : summaryStatusFilter;
-
   const isFiltered =
-    Boolean(deferredSearchTerm) || activeStatusFilter !== null;
+    Boolean(deferredSearchTerm) || isSummaryFilterActive;
 
   const isSwitchingMode =
     isLoading ||
@@ -160,6 +150,7 @@ export function useOperationTable() {
         ? `${currentView}:summary`
         : `${currentView}:${currentMode}`,
       canRestore: canRestoreScroll,
+      isActive: isViewActive,
       isFiltered,
       restoreTrigger: rows,
       onHorizontalSync: syncHeaderScrollLeft,
@@ -191,8 +182,10 @@ export function useOperationTable() {
 
   const columnFilters = useMemo<ColumnFiltersState>(
     () =>
-      activeStatusFilter ? [{ id: "status", value: activeStatusFilter }] : [],
-    [activeStatusFilter],
+      summaryStatusFilter
+        ? [{ id: "status", value: summaryStatusFilter }]
+        : [],
+    [summaryStatusFilter],
   );
 
   const table = useTable({

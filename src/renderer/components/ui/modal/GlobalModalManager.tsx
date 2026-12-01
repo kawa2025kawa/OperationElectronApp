@@ -87,9 +87,16 @@ export const GlobalModalManager = memo(function GlobalModalManager() {
             style={popupStyle}
           >
             <header className={styles.header}>
-              <Dialog.Title className={styles.title}>
-                {config?.title ?? ""}
-              </Dialog.Title>
+              <div className={styles.titleWrapper}>
+                {config?.titleIcon && (
+                  <span className={styles.titleIcon} aria-hidden="true">
+                    {config.titleIcon}
+                  </span>
+                )}
+                <Dialog.Title className={styles.title}>
+                  {config?.title ?? ""}
+                </Dialog.Title>
+              </div>
 
               <CloseButton onClick={handleCancel} disabled={isProcessing} />
             </header>

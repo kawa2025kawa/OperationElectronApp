@@ -1,6 +1,6 @@
 {
   "name": "operationelectronapp",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "private": true,
   "type": "module",
   "main": "dist-electron/main.js",
@@ -31,6 +31,7 @@
   "devDependencies": {
     "@base-ui/react": "^1.9.0",
     "@fontsource/noto-sans-jp": "^5.3.1",
+    "@tabler/icons-react": "^3.54.0",
     "@tanstack/react-table": "^9.3.1",
     "@tanstack/react-virtual": "^3.14.28",
     "@types/archiver": "^8.0.0",

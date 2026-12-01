@@ -105,6 +105,7 @@ export const ShopModalContent: GlobalModalComponent<ShopModalContentProps> =
                 {timeRecorderActions.map((action) => (
                   <ActionButton
                     key={action.id}
+                    className={styles.timeRecorderButton}
                     variant={action.variant ?? "default"}
                     onClick={action.onClick}
                     disabled={action.disabled}

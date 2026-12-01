@@ -31,29 +31,57 @@ const TABLE_HEADER_LABELS = {
   PM: "PM",
 } as const;
 
+interface ProfileFieldItem {
+  readonly key: string;
+  readonly label: string;
+  readonly value: string;
+}
+
 export const ScheduleModalContent: GlobalModalComponent<ScheduleModalContentProps> =
   memo(({ data }) => {
     const { state, actions } = useScheduleModalContent(data);
+
+    const contactItems: readonly ProfileFieldItem[] = [
+      {
+        key: "email",
+        label: PROFILE_LABELS.EMAIL,
+        value: state.profile.email,
+      },
+      {
+        key: "mobile",
+        label: PROFILE_LABELS.MOBILE,
+        value: state.profile.mobile,
+      },
+      {
+        key: "extension",
+        label: PROFILE_LABELS.EXTENSION,
+        value: state.profile.extension,
+      },
+      {
+        key: "mobileShort",
+        label: PROFILE_LABELS.MOBILE_SHORT,
+        value: state.profile.mobileShort,
+      },
+    ];
 
     return (
       <div className={styles.contentContainer}>
         <div className={styles.profileCard}>
           <div className={styles.profileGrid}>
-            <div className={styles.profileItem}>
-              {PROFILE_LABELS.POSITION} : {state.profile.position}
+            <div className={styles.profilePositionBox}>
+              <span className={styles.profilePositionLabel}>
+                {PROFILE_LABELS.POSITION}
+              </span>
+              <span className={styles.profilePositionValue}>
+                {state.profile.position}
+              </span>
             </div>
-            <div className={styles.profileItem}>
-              {PROFILE_LABELS.EMAIL} : {state.profile.email}
-            </div>
-            <div className={styles.profileItem}>
-              {PROFILE_LABELS.EXTENSION} : {state.profile.extension}
-            </div>
-            <div className={styles.profileItem}>
-              {PROFILE_LABELS.MOBILE_SHORT} : {state.profile.mobileShort}
-            </div>
-            <div className={styles.profileItem}>
-              {PROFILE_LABELS.MOBILE} : {state.profile.mobile}
-            </div>
+            {contactItems.map(({ key, label, value }) => (
+              <div key={key} className={styles.profileItem}>
+                <span className={styles.profileLabel}>{label}:</span>
+                <span className={styles.profileText}>{value}</span>
+              </div>
+            ))}
           </div>
           {state.hasScheduleLink && (
             <ActionButton onClick={actions.handleOpenSchedule}>

@@ -1,4 +1,4 @@
-﻿// src/renderer/features/spreadSheet/components/modal/scheduleModalContent.css.ts
+// src/renderer/features/spreadSheet/components/modal/scheduleModalContent.css.ts
 
 import { style, styleVariants } from "@vanilla-extract/css";
 import { tokens } from "@renderer/styles/tokens/semantic.contract";
@@ -13,6 +13,7 @@ export const contentContainer = style({
   width: "100%",
   height: "100%",
   minHeight: 0,
+  minWidth: 0,
   overflowY: "auto",
   overflowX: "hidden",
   gap: tokens.space.sm,
@@ -27,34 +28,132 @@ export const profileCard = style({
   display: "flex",
   alignItems: "center",
   justifyContent: "space-between",
-  gap: tokens.space.sm,
+  gap: tokens.space.md,
   padding: tokens.space.sm,
   backgroundColor: tokens.color.bg.base,
   borderRadius: tokens.radius.lg,
   boxShadow: tokens.shadow.raised.md,
   boxSizing: "border-box",
   flexShrink: 0,
+  minWidth: 0,
   color: tokens.color.text.base,
+
+  "@media": {
+    "screen and (max-width: 820px)": {
+      flexDirection: "column",
+      alignItems: "stretch",
+    },
+  },
 });
 
 export const profileGrid = style({
-  display: "flex",
-  flexWrap: "wrap",
-  alignItems: "center",
+  display: "grid",
+  gridTemplateColumns: "minmax(110px, 1fr) 1.5fr 1fr",
+  gridTemplateRows: "repeat(2, auto)",
   gap: tokens.space.xs,
   flex: 1,
   minWidth: 0,
+
+  "@media": {
+    "screen and (max-width: 640px)": {
+      gridTemplateColumns: "1fr",
+      gridTemplateRows: "auto",
+    },
+  },
 });
+
+export const profilePositionBox = style([
+  interactiveGlowCard,
+  {
+    gridRow: "span 2",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "2px",
+    padding: `${tokens.space.xs} ${tokens.space.sm}`,
+    borderRadius: tokens.radius.md,
+    boxShadow: tokens.shadow.pressed.md,
+    color: tokens.color.text.base,
+    minWidth: 0,
+    overflow: "hidden",
+    selectors: {
+      "&:hover": {
+        color: tokens.color.text.hover,
+      },
+    },
+
+    "@media": {
+      "screen and (max-width: 640px)": {
+        gridRow: "span 1",
+        flexDirection: "row",
+        justifyContent: "flex-start",
+        gap: tokens.space.xs,
+      },
+    },
+  },
+]);
+
+export const profilePositionLabel = style({
+  position: "relative",
+  zIndex: 1,
+  fontSize: tokens.font.size.xs,
+  fontWeight: tokens.font.weight.medium,
+  color: "inherit",
+  opacity: 0.75,
+  whiteSpace: "nowrap",
+});
+
+export const profilePositionValue = style([
+  textEllipsis,
+  {
+    position: "relative",
+    zIndex: 1,
+    fontSize: tokens.font.fluid.md,
+    fontWeight: tokens.font.weight.bold,
+    color: "inherit",
+    maxWidth: "100%",
+  },
+]);
 
 export const profileItem = style([
   interactiveGlowCard,
   {
-    display: "inline-flex",
+    display: "flex",
     alignItems: "center",
+    justifyContent: "flex-start",
+    gap: tokens.space.xs,
     padding: `${tokens.space.xs} ${tokens.space.sm}`,
+    color: tokens.color.text.base,
     fontSize: tokens.font.fluid.md,
     fontWeight: tokens.font.weight.bold,
     whiteSpace: "nowrap",
+    minWidth: 0,
+    overflow: "hidden",
+    selectors: {
+      "&:hover": {
+        color: tokens.color.text.hover,
+      },
+    },
+  },
+]);
+
+export const profileLabel = style({
+  position: "relative",
+  zIndex: 1,
+  fontWeight: tokens.font.weight.medium,
+  color: "inherit",
+  whiteSpace: "nowrap",
+  flexShrink: 0,
+});
+
+export const profileText = style([
+  textEllipsis,
+  {
+    position: "relative",
+    zIndex: 1,
+    color: "inherit",
+    minWidth: 0,
   },
 ]);
 
@@ -64,7 +163,8 @@ export const tableGrid = style([
     display: "grid",
     flex: 1,
     minHeight: "120px",
-    gridTemplateColumns: "minmax(80px, 1.2fr) minmax(60px, 1fr) 2.5fr 3.5fr",
+    minWidth: 0,
+    gridTemplateColumns: "minmax(72px, 1.2fr) minmax(52px, 1fr) 2.5fr 3.5fr",
     gridTemplateRows: "repeat(3, minmax(28px, 1fr))",
     padding: tokens.space.sm,
     borderRadius: tokens.radius.lg,

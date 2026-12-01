@@ -37,6 +37,7 @@ export interface ModalConfig {
   height?: string;
 
   title?: string;
+  titleIcon?: ReactNode;
   hideFooter?: boolean;
 
   rightActions?: ModalAction[];

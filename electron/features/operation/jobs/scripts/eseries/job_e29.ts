@@ -1,7 +1,7 @@
 // electron/features/operation/jobs/scripts/eseries/job_e29.ts
 
 import path from "node:path";
-import * as ExcelJS from "exceljs";
+import ExcelJS from "exceljs";
 
 import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
 import {

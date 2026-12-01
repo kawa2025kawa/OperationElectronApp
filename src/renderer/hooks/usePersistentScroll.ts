@@ -13,6 +13,8 @@ interface UsePersistentScrollOptions {
   readonly scrollKey: string;
   /** スクロール復元が可能かどうか */
   readonly canRestore: boolean;
+  /** 表示中かどうか（display: none からの復帰検知用） */
+  readonly isActive?: boolean;
   /** 検索フィルタ適用中は保存・復元しない */
   readonly isFiltered?: boolean;
   /** データ更新などによる再復元のトリガー */
@@ -26,16 +28,14 @@ interface UsePersistentScrollOptions {
 interface LatestRefs {
   scrollKey: string;
   canRestore: boolean;
+  isActive: boolean;
   isFiltered: boolean;
   onHorizontalSync?: (scrollLeft: number) => void;
   onAfterRestore?: (position: ScrollPosition) => void;
 }
 
-const isInitialScrollPosition = (element: HTMLElement): boolean =>
-  element.scrollTop === 0 &&
-  element.scrollLeft === 0 &&
-  element.scrollHeight <= element.clientHeight &&
-  element.scrollWidth <= element.clientWidth;
+const isZeroScroll = (element: HTMLElement): boolean =>
+  element.scrollTop === 0 && element.scrollLeft === 0;
 
 const cancelFrame = (frameId: { current: number | null }): void => {
   if (frameId.current === null) return;
@@ -48,6 +48,7 @@ export function usePersistentScroll<
 >({
   scrollKey,
   canRestore,
+  isActive = true,
   isFiltered = false,
   restoreTrigger,
   onHorizontalSync,
@@ -56,12 +57,15 @@ export function usePersistentScroll<
   const containerRef = useRef<TElement | null>(null);
   const rafSaveIdRef = useRef<number | null>(null);
   const rafRestoreIdRef = useRef<number | null>(null);
+  const rafRestoreSecondIdRef = useRef<number | null>(null);
   const rafRestoreReleaseIdRef = useRef<number | null>(null);
   const isRestoringRef = useRef(false);
+  const lastKnownPositionRef = useRef<Record<string, ScrollPosition>>({});
 
   const latestRef = useRef<LatestRefs>({
     scrollKey,
     canRestore,
+    isActive,
     isFiltered,
     onHorizontalSync,
     onAfterRestore,
@@ -69,59 +73,106 @@ export function usePersistentScroll<
 
   const setScrollPosition = useAppStore((state) => state.setScrollPosition);
 
+  // レンダリング同期フェーズで即座に最新状態を反映（useEffect より前に scroll イベントが来ても防げるようにする）
+  latestRef.current = {
+    scrollKey,
+    canRestore,
+    isActive,
+    isFiltered,
+    onHorizontalSync,
+    onAfterRestore,
+  };
+
+  // 非アクティブ化（display: none）になる前に、現在確定しているスクロール位置をストアへ退避
   useLayoutEffect(() => {
-    latestRef.current = {
-      scrollKey,
-      canRestore,
-      isFiltered,
-      onHorizontalSync,
-      onAfterRestore,
-    };
-  });
+    if (!isActive && canRestore && !isFiltered) {
+      cancelFrame(rafSaveIdRef);
+      const saved = lastKnownPositionRef.current[scrollKey];
+      if (saved) {
+        setScrollPosition(scrollKey, saved);
+      }
+    }
+  }, [isActive, canRestore, isFiltered, scrollKey, setScrollPosition]);
 
   const cancelRestoreFrames = useCallback(() => {
     cancelFrame(rafRestoreIdRef);
+    cancelFrame(rafRestoreSecondIdRef);
     cancelFrame(rafRestoreReleaseIdRef);
   }, []);
 
+  const applyScrollPosition = useCallback(
+    (container: TElement, targetTop: number, targetLeft: number) => {
+      container.scrollTop = targetTop;
+      container.scrollLeft = targetLeft;
+
+      latestRef.current.onHorizontalSync?.(targetLeft);
+      latestRef.current.onAfterRestore?.({
+        top: targetTop,
+        left: targetLeft,
+      });
+    },
+    [],
+  );
+
   const restorePosition = useCallback(() => {
     const container = containerRef.current;
-    if (!container || !canRestore || isFiltered) return;
+    if (!container || !canRestore || !isActive || isFiltered) return;
 
-    const saved = useAppStore.getState().scrollPositions[scrollKey];
+    const saved =
+      useAppStore.getState().scrollPositions[scrollKey] ??
+      lastKnownPositionRef.current[scrollKey];
+
+    const targetTop = saved?.top ?? 0;
+    const targetLeft = saved?.left ?? 0;
 
     cancelRestoreFrames();
     isRestoringRef.current = true;
 
+    // 1段階目: ブラウザの次フレームで即座に適用
     rafRestoreIdRef.current = requestAnimationFrame(() => {
       rafRestoreIdRef.current = null;
 
       const currentContainer = containerRef.current;
-      if (!currentContainer) {
+      if (!currentContainer || !latestRef.current.isActive) {
         isRestoringRef.current = false;
         return;
       }
 
-      currentContainer.scrollTop = saved?.top ?? 0;
-      currentContainer.scrollLeft = saved?.left ?? 0;
+      applyScrollPosition(currentContainer, targetTop, targetLeft);
 
-      const restoredPosition: ScrollPosition = {
-        top: currentContainer.scrollTop,
-        left: currentContainer.scrollLeft,
-      };
+      // 2段階目: display: none 解除後の ResizeObserver / 仮想リスト高さ再計算完了後に再確定
+      rafRestoreSecondIdRef.current = requestAnimationFrame(() => {
+        rafRestoreSecondIdRef.current = null;
 
-      latestRef.current.onHorizontalSync?.(restoredPosition.left);
-      latestRef.current.onAfterRestore?.(restoredPosition);
+        const secondContainer = containerRef.current;
+        if (!secondContainer || !latestRef.current.isActive) {
+          isRestoringRef.current = false;
+          return;
+        }
 
-      rafRestoreReleaseIdRef.current = requestAnimationFrame(() => {
-        rafRestoreReleaseIdRef.current = null;
-        isRestoringRef.current = false;
+        applyScrollPosition(secondContainer, targetTop, targetLeft);
+        lastKnownPositionRef.current[scrollKey] = {
+          top: secondContainer.scrollTop,
+          left: secondContainer.scrollLeft,
+        };
+
+        rafRestoreReleaseIdRef.current = requestAnimationFrame(() => {
+          rafRestoreReleaseIdRef.current = null;
+          isRestoringRef.current = false;
+        });
       });
     });
-  }, [canRestore, isFiltered, scrollKey, cancelRestoreFrames]);
+  }, [
+    canRestore,
+    isActive,
+    isFiltered,
+    scrollKey,
+    cancelRestoreFrames,
+    applyScrollPosition,
+  ]);
 
-  useEffect(() => {
-    if (!canRestore || isFiltered) {
+  useLayoutEffect(() => {
+    if (!canRestore || !isActive || isFiltered) {
       cancelRestoreFrames();
       isRestoringRef.current = false;
       return;
@@ -130,6 +181,7 @@ export function usePersistentScroll<
     restorePosition();
   }, [
     canRestore,
+    isActive,
     isFiltered,
     scrollKey,
     restoreTrigger,
@@ -142,13 +194,26 @@ export function usePersistentScroll<
     if (!container) return;
 
     const latest = latestRef.current;
+    if (!latest.isActive) return;
+
     latest.onHorizontalSync?.(container.scrollLeft);
 
     if (!latest.canRestore || latest.isFiltered || isRestoringRef.current) {
       return;
     }
 
+    // display: none 切り替え等で要素のレイアウト高さが 0 の間は無視する
+    if (container.clientHeight === 0 && container.clientWidth === 0) {
+      return;
+    }
+
     const targetKey = latest.scrollKey;
+    const nextPos: ScrollPosition = {
+      top: container.scrollTop,
+      left: container.scrollLeft,
+    };
+
+    lastKnownPositionRef.current[targetKey] = nextPos;
     cancelFrame(rafSaveIdRef);
 
     rafSaveIdRef.current = requestAnimationFrame(() => {
@@ -158,6 +223,7 @@ export function usePersistentScroll<
       const current = latestRef.current;
       if (
         !currentContainer ||
+        !current.isActive ||
         !current.canRestore ||
         current.isFiltered ||
         current.scrollKey !== targetKey ||
@@ -166,10 +232,19 @@ export function usePersistentScroll<
         return;
       }
 
-      setScrollPosition(targetKey, {
+      if (
+        currentContainer.clientHeight === 0 &&
+        currentContainer.clientWidth === 0
+      ) {
+        return;
+      }
+
+      const finalPos: ScrollPosition = {
         top: currentContainer.scrollTop,
         left: currentContainer.scrollLeft,
-      });
+      };
+      lastKnownPositionRef.current[targetKey] = finalPos;
+      setScrollPosition(targetKey, finalPos);
     });
   }, [setScrollPosition]);
 
@@ -184,20 +259,20 @@ export function usePersistentScroll<
       isRestoringRef.current = false;
 
       const latest = latestRef.current;
-      if (
-        !container ||
-        !latest.canRestore ||
-        latest.isFiltered ||
-        wasRestoring ||
-        isInitialScrollPosition(container)
-      ) {
+      if (!container || !latest.canRestore || latest.isFiltered || wasRestoring) {
         return;
       }
 
-      setScrollPosition(latest.scrollKey, {
-        top: container.scrollTop,
-        left: container.scrollLeft,
-      });
+      const fallback = lastKnownPositionRef.current[latest.scrollKey];
+      const pos: ScrollPosition =
+        isZeroScroll(container) && fallback
+          ? fallback
+          : {
+              top: container.scrollTop,
+              left: container.scrollLeft,
+            };
+
+      setScrollPosition(latest.scrollKey, pos);
     };
   }, [setScrollPosition, cancelRestoreFrames]);
 

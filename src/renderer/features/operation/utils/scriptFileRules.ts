@@ -21,9 +21,7 @@ interface ScriptFileRule {
 - 選択済みファイル一覧が実行可能状態かを判定する。
 - 不足などがある場合はメッセージ表示と実行ボタン制御に使う。
    */
-  readonly getSelectionStatus: (
-    selectedFiles: readonly ScriptFileItem[],
-  ) => {
+  readonly getSelectionStatus: (selectedFiles: readonly ScriptFileItem[]) => {
     readonly isReadyToExecute: boolean;
     readonly message: InfoBoxMessage | null;
   };
@@ -93,7 +91,9 @@ function createPairedFileRule(
       }
 
       const missing = specs
-        .filter((spec) => !selectedFiles.some((file) => matchesSpec(file, spec)))
+        .filter(
+          (spec) => !selectedFiles.some((file) => matchesSpec(file, spec)),
+        )
         .map((spec) => `「${spec.keyword}」(${spec.extension})`);
 
       if (missing.length === 0 && selectedFiles.length === specs.length) {
@@ -113,6 +113,20 @@ function createPairedFileRule(
     },
   };
 }
+
+const E14_FILE_RULE = createPairedFileRule(
+  { keyword: "ＴＶ売上", extension: ".xlsx" },
+  { keyword: "部門別売上", extension: ".xlsx" },
+  {
+    accept:
+      ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    dropLabel:
+      "「ＴＶ売上」(.xlsx) と「部門別売上」(.xlsx) をドラッグ＆ドロップ または クリックして選択",
+    initialMessage:
+      "「ＴＶ売上」(.xlsx) と「部門別売上」(.xlsx) の2ファイルをドロップしてください。",
+    readyMessage: "2つの対象ファイルが選択されています。実行しますか？",
+  },
+);
 
 const E29_FILE_RULE = createPairedFileRule(
   { keyword: "リアル予算", extension: ".xlsx" },
@@ -142,6 +156,8 @@ const E30_FILE_RULE = createPairedFileRule(
 );
 
 const SCRIPT_FILE_RULES: Readonly<Record<string, ScriptFileRule>> = {
+  e14: E14_FILE_RULE,
+  job_e14: E14_FILE_RULE,
   e29: E29_FILE_RULE,
   job_e29: E29_FILE_RULE,
   e30: E30_FILE_RULE,

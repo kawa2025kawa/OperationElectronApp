@@ -36,7 +36,7 @@ export const viewport = style({
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  padding: tokens.space.md,
+  padding: "clamp(8px, 1.5vw, 16px)",
   boxSizing: "border-box",
   overflow: "auto",
   outline: "none",
@@ -60,8 +60,9 @@ export const modalWindow = style({
   boxSizing: "border-box",
   flexShrink: 0,
   flexGrow: 0,
-  maxHeight: "90vh",
-  maxWidth: "92vw",
+  maxHeight: "92vh",
+  maxWidth: "95vw",
+  minWidth: "min(320px, 95vw)",
   opacity: 1,
   transition: "opacity 180ms ease-out",
 
@@ -87,10 +88,27 @@ export const header = style({
   display: "flex",
   alignItems: "center",
   justifyContent: "space-between",
-  padding: `${tokens.space.md} ${tokens.space.lg}`,
+  padding: "clamp(10px, 1.5vw, 16px) clamp(14px, 2vw, 24px)",
   borderBottom: `1px solid ${tokens.color.border.subtle}`,
   flexShrink: 0,
   gap: tokens.space.md,
+  minWidth: 0,
+});
+
+export const titleWrapper = style({
+  display: "flex",
+  alignItems: "center",
+  gap: tokens.space.sm,
+  minWidth: 0,
+  color: tokens.color.text.hover,
+});
+
+export const titleIcon = style({
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  flexShrink: 0,
+  color: tokens.color.accent.base,
 });
 
 export const title = style({
@@ -112,7 +130,8 @@ export const body = style({
   flex: 1,
   flexDirection: "column",
   minHeight: 0,
-  padding: tokens.space.lg,
+  minWidth: 0,
+  padding: "clamp(12px, 1.8vw, 24px)",
   overflowY: "auto",
   overflowX: "hidden",
   boxSizing: "border-box",
@@ -127,7 +146,7 @@ export const footer = style({
   display: "flex",
   alignItems: "center",
   justifyContent: "flex-end",
-  padding: `${tokens.space.md} ${tokens.space.lg}`,
+  padding: "clamp(10px, 1.5vw, 16px) clamp(14px, 2vw, 24px)",
   borderTop: `1px solid ${tokens.color.border.subtle}`,
   backgroundColor: tokens.color.bg.base,
   flexShrink: 0,
@@ -147,8 +166,10 @@ export const footerContainer = style({
 export const footerRight = style({
   display: "flex",
   alignItems: "center",
+  flexWrap: "wrap",
+  justifyContent: "flex-end",
   gap: tokens.space.xs,
-  flexShrink: 0,
+  minWidth: 0,
 });
 
 // ============================================================
@@ -159,7 +180,7 @@ export const messageBanner = style({
   display: "flex",
   alignItems: "center",
   padding: `${tokens.space.sm} ${tokens.space.lg}`,
-  margin: `0 ${tokens.space.xl} ${tokens.space.md} ${tokens.space.xl}`,
+  margin: `0 clamp(12px, 2vw, 32px) ${tokens.space.md} clamp(12px, 2vw, 32px)`,
   borderRadius: tokens.radius.sm,
   fontSize: tokens.font.size.sm,
   fontWeight: tokens.font.weight.normal,

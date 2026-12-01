@@ -10,34 +10,22 @@ import { StatusSummary } from "@renderer/components/ui/statusSummary/StatusSumma
 import {
   APP_VIEW_IDS,
   getAppViewConfig,
-  VIEW_MODES,
 } from "@renderer/registry/appRegistry";
 import { useAppStore, type AppState } from "@renderer/store";
 
 import * as styles from "./navbar.css";
 
 export const Navbar = memo(function Navbar() {
-  const { currentView, currentMode, isInitialLoaded, isAuthenticated } =
-    useAppStore(
-      useShallow((state: AppState) => ({
-        currentView: state.currentView,
-        currentMode: state.currentMode,
-        isInitialLoaded: state.isInitialLoaded,
-        isAuthenticated: state.isAuthenticated,
-      })),
-    );
+  const { currentView, isInitialLoaded, isAuthenticated } = useAppStore(
+    useShallow((state: AppState) => ({
+      currentView: state.currentView,
+      isInitialLoaded: state.isInitialLoaded,
+      isAuthenticated: state.isAuthenticated,
+    })),
+  );
 
   const navbarTitle = getAppViewConfig(currentView).title;
   const isOperation = currentView === APP_VIEW_IDS.OPERATION;
-  const isIrregular = currentMode === VIEW_MODES.IRREGULAR;
-
-  const summaryDisplayType: "none" | "summary" | "placeholder" =
-    !isOperation || isIrregular
-      ? "none"
-      : isInitialLoaded
-        ? "summary"
-        : "placeholder";
-
   const isKokyuhyo =
     currentView === APP_VIEW_IDS.KOKYUHYO && Boolean(isAuthenticated);
 
@@ -48,15 +36,14 @@ export const Navbar = memo(function Navbar() {
       <div className={styles.logoText}>{navbarTitle}</div>
 
       <div className={styles.centerItem}>
-        {summaryDisplayType === "summary" && (
-          <div className={styles.centerSummaryWrapper}>
-            <StatusSummary />
-          </div>
-        )}
-
-        {summaryDisplayType === "placeholder" && (
-          <div className={styles.summaryPlaceholder} />
-        )}
+        {isOperation &&
+          (isInitialLoaded ? (
+            <div className={styles.centerSummaryWrapper}>
+              <StatusSummary />
+            </div>
+          ) : (
+            <div className={styles.summaryPlaceholder} />
+          ))}
       </div>
 
       <div className={styles.rightGroup}>

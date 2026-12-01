@@ -13,6 +13,7 @@ interface CreateZipOptions {
   filePaths: string[];
   outputDir: string;
   zipPrefix: string;
+  appendDateSuffix?: boolean;
 }
 
 export interface CheckedFileStatus {
@@ -125,7 +126,7 @@ async function compressFiles(
 export async function createZipArchive(
   options: CreateZipOptions,
 ): Promise<string | null> {
-  const { filePaths, outputDir, zipPrefix } = options;
+  const { filePaths, outputDir, zipPrefix, appendDateSuffix = true } = options;
   if (filePaths.length === 0) return null;
 
   try {
@@ -143,7 +144,10 @@ export async function createZipArchive(
       });
     }
 
-    const outputZipPath = path.join(outputDir, `${zipPrefix}_${getDateKey()}.zip`);
+    const zipFileName = appendDateSuffix
+      ? `${zipPrefix}_${getDateKey()}.zip`
+      : `${zipPrefix}.zip`;
+    const outputZipPath = path.join(outputDir, zipFileName);
     await compressFiles(files, outputZipPath);
     return outputZipPath;
   } catch {
