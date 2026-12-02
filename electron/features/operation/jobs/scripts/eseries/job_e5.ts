@@ -9,12 +9,9 @@ import {
   getNetworkHostPath,
 } from "@electron/features/system/credentialStore";
 import { readParsedCsv } from "@electron/features/operation/jobs/scripts/helpers/csvUtils";
-import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
-import {
-  resolveInputPaths,
-  runJobWithLogger,
-} from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
+import { resolveInputPaths } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
 import { withNetworkAuthRetry } from "@electron/features/operation/jobs/scripts/helpers/networkAuthHelper";
+import type { ScriptOutput } from "@electron/features/operation/runners/scriptRunner";
 
 const CONFIG = {
   inputFileName: "TENF0140.csv",
@@ -36,11 +33,35 @@ type JobResultData = {
  */
 export async function runJobE5(
   inputFilePath?: string | string[],
-): Promise<string> {
-  return runJobWithLogger("ファイル処理に失敗しました", async (logger) => {
-    const result = await processCostCsv(inputFilePath);
-    return writeResultLog(logger, result);
-  });
+): Promise<ScriptOutput> {
+  const result = await processCostCsv(inputFilePath);
+
+  if (result.businessErrorMessage) {
+    return {
+      outcome: "needsAction",
+      summary: result.businessErrorMessage,
+      sections: result.inputFilePath
+        ? [{ lines: [`入力ファイル : ${result.inputFilePath}`] }]
+        : [],
+      data: result,
+    };
+  }
+
+  return {
+    outcome: "success",
+    summary: CONFIG.completionMessage,
+    sections: [
+      {
+        lines: [
+          `入力ファイル : ${result.inputFilePath}`,
+          ...result.outputPaths.map(
+            (outputPath) => `出力ファイル : ${outputPath}`,
+          ),
+        ],
+      },
+    ],
+    data: result,
+  };
 }
 
 function resolveInputFilePath(inputFilePath?: string | string[]): {
@@ -156,20 +177,4 @@ async function processCostCsv(
     inputFilePath: resolved.filePath,
     outputPaths,
   };
-}
-
-function writeResultLog(logger: JobLogger, result: JobResultData): string {
-  if (result.businessErrorMessage) {
-    if (result.inputFilePath) {
-      logger.log(`入力ファイル : ${result.inputFilePath}`);
-    }
-    return logger.needsAction(result.businessErrorMessage);
-  }
-
-  logger.log(`入力ファイル : ${result.inputFilePath}`);
-  for (const outputPath of result.outputPaths) {
-    logger.log(`出力ファイル : ${outputPath}`);
-  }
-
-  return logger.complete(CONFIG.completionMessage);
 }

@@ -5,10 +5,11 @@ import { app } from "electron";
 import { format } from "date-fns";
 import fs from "fs-extra";
 import Store, { type Options as StoreOptions, type Schema } from "electron-store";
-import { DEFAULT_ACTIVE_FLAGS } from "@electron/features/operation/application/statusState";
-import type {
-  ActiveFlags,
-  OperationStatusState,
+import {
+  ACTIVE_FLAG_KEYS,
+  DEFAULT_ACTIVE_FLAGS,
+  type ActiveFlags,
+  type OperationStatusState,
 } from "@shared/types/operation/operationTypes";
 
 const ACTIVE_FLAGS_PREFIX = "activeFlags_";
@@ -16,11 +17,9 @@ const STATUS_FILE_PREFIX = "operationStatuses_";
 const DATE_PATTERN = "yyyyMMdd";
 const PERSIST_DEBOUNCE_MS = 1000;
 
-const ACTIVE_FLAGS_SCHEMA: Schema<Record<keyof ActiveFlags, boolean>> = {
-  is1CActive: { type: "boolean", default: false },
-  is2CActive: { type: "boolean", default: false },
-  is3CActive: { type: "boolean", default: false },
-};
+const ACTIVE_FLAGS_SCHEMA: Schema<ActiveFlags> = Object.fromEntries(
+  ACTIVE_FLAG_KEYS.map((key) => [key, { type: "boolean", default: false }]),
+) as Schema<ActiveFlags>;
 
 let persistTimer: NodeJS.Timeout | null = null;
 let pendingStatuses: Map<string, OperationStatusState> | null = null;
@@ -56,7 +55,7 @@ function createDatedJsonStore<T extends Record<string, unknown>>(
 }
 
 const getActiveFlagsStore = () =>
-  createDatedJsonStore<Record<keyof ActiveFlags, boolean>>(
+  createDatedJsonStore<ActiveFlags>(
     ACTIVE_FLAGS_PREFIX,
     { ...DEFAULT_ACTIVE_FLAGS },
     ACTIVE_FLAGS_SCHEMA,
@@ -71,13 +70,7 @@ const getStatusStore = () =>
 export async function loadActiveFlags(): Promise<ActiveFlags> {
   try {
     await cleanupDatedFiles(ACTIVE_FLAGS_PREFIX);
-
-    const saved = getActiveFlagsStore().store;
-    return {
-      is1CActive: Boolean(saved?.is1CActive),
-      is2CActive: Boolean(saved?.is2CActive),
-      is3CActive: Boolean(saved?.is3CActive),
-    };
+    return { ...DEFAULT_ACTIVE_FLAGS, ...getActiveFlagsStore().store };
   } catch (error) {
     console.error("[ActiveFlagsStorage] Read failed:", error);
     return { ...DEFAULT_ACTIVE_FLAGS };

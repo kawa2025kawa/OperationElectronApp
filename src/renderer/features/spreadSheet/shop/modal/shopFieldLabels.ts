@@ -1,12 +1,25 @@
 // src/renderer/features/spreadSheet/shop/modal/shopFieldLabels.ts
 
-const PRINTER_TYPES = ["B", "K", "O"] as const;
-type PrinterType = (typeof PRINTER_TYPES)[number];
+import type { Shop } from "@shared/types/spreadsheet/spreadsheetTypes";
 
-const TR_INDICES = [1, 2, 3, 4] as const;
-type TrIndex = (typeof TR_INDICES)[number];
+export const SHOP_PRINTER_ITEM_LABELS = {
+  Model: "機種名",
+  SerialNumber: "シリアル",
+  Phone: "連絡先",
+  HolidayPhone: "休日連絡先",
+  ContractId: "土日祝契約ID",
+} as const;
 
-const BASE_SHOP_FIELD_LABELS = {
+export const SHOP_TR_ITEM_LABELS = {
+  Name: "機器名",
+  Ip: "IP",
+  Model: "型番",
+  LogicalName: "論理",
+  PhysicalName: "物理",
+  ImageUrl: "画像",
+} as const;
+
+export const SHOP_FIELD_LABELS = {
   shopCode: "店番",
   shopName: "店舗名",
   shopKana: "店舗カナ",
@@ -31,50 +44,50 @@ const BASE_SHOP_FIELD_LABELS = {
   comment: "コメント",
   hubImageUrl: "HUB",
   outletImageUrl: "コンセント",
-} as const;
 
-const PRINTER_FIELD_LABELS = {
-  ...Object.fromEntries(
-    PRINTER_TYPES.flatMap((type) => [
-      [`printerModel${type}`, `プリンター(${type}) 機種名`],
-      [`printerSerialNumber${type}`, `プリンター(${type}) シリアル`],
-      [`printerPhone${type}`, `プリンター(${type}) 連絡先`],
-      [`printerHolidayPhone${type}`, `プリンター(${type}) 休日連絡先`],
-      [`printerContractId${type}`, `プリンター(${type}) 土日祝ID`],
-    ]),
-  ),
-} as {
-  [K in PrinterType as
-    | `printerModel${K}`
-    | `printerSerialNumber${K}`
-    | `printerPhone${K}`
-    | `printerHolidayPhone${K}`
-    | `printerContractId${K}`]: string;
-};
+  printerModelB: "プリンター(B) 機種名",
+  printerSerialNumberB: "プリンター(B) シリアル",
+  printerPhoneB: "プリンター(B) 連絡先",
+  printerHolidayPhoneB: "プリンター(B) 休日連絡先",
+  printerContractIdB: "プリンター(B) 土日祝ID",
 
-const TR_FIELD_LABELS = {
-  ...Object.fromEntries(
-    TR_INDICES.flatMap((index) => [
-      [`tr${index}Name`, `TR${index} 端末名`],
-      [`tr${index}Ip`, `TR${index} IP`],
-      [`tr${index}Model`, `TR${index} 型番`],
-      [`tr${index}LogicalName`, `TR${index} 論理`],
-      [`tr${index}PhysicalName`, `TR${index} 物理`],
-      [`tr${index}ImageUrl`, `TR${index} 画像`],
-    ]),
-  ),
-} as {
-  [K in TrIndex as
-    | `tr${K}Name`
-    | `tr${K}Ip`
-    | `tr${K}Model`
-    | `tr${K}LogicalName`
-    | `tr${K}PhysicalName`
-    | `tr${K}ImageUrl`]: string;
-};
+  printerModelK: "プリンター(K) 機種名",
+  printerSerialNumberK: "プリンター(K) シリアル",
+  printerPhoneK: "プリンター(K) 連絡先",
+  printerHolidayPhoneK: "プリンター(K) 休日連絡先",
+  printerContractIdK: "プリンター(K) 土日祝ID",
 
-export const SHOP_FIELD_LABELS = {
-  ...BASE_SHOP_FIELD_LABELS,
-  ...PRINTER_FIELD_LABELS,
-  ...TR_FIELD_LABELS,
-} as const;
+  printerModelO: "プリンター(O) 機種名",
+  printerSerialNumberO: "プリンター(O) シリアル",
+  printerPhoneO: "プリンター(O) 連絡先",
+  printerHolidayPhoneO: "プリンター(O) 休日連絡先",
+  printerContractIdO: "プリンター(O) 土日祝ID",
+
+  tr1Name: "TR1 端末名",
+  tr1Ip: "TR1 IP",
+  tr1Model: "TR1 型番",
+  tr1LogicalName: "TR1 論理",
+  tr1PhysicalName: "TR1 物理",
+  tr1ImageUrl: "TR1 画像",
+
+  tr2Name: "TR2 端末名",
+  tr2Ip: "TR2 IP",
+  tr2Model: "TR2 型番",
+  tr2LogicalName: "TR2 論理",
+  tr2PhysicalName: "TR2 物理",
+  tr2ImageUrl: "TR2 画像",
+
+  tr3Name: "TR3 端末名",
+  tr3Ip: "TR3 IP",
+  tr3Model: "TR3 型番",
+  tr3LogicalName: "TR3 論理",
+  tr3PhysicalName: "TR3 物理",
+  tr3ImageUrl: "TR3 画像",
+
+  tr4Name: "TR4 端末名",
+  tr4Ip: "TR4 IP",
+  tr4Model: "TR4 型番",
+  tr4LogicalName: "TR4 論理",
+  tr4PhysicalName: "TR4 物理",
+  tr4ImageUrl: "TR4 画像",
+} as const satisfies Record<keyof Shop, string>;

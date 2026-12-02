@@ -2,7 +2,10 @@
 
 import type { ComponentType } from "react";
 
-import type { ViewMode } from "@shared/types/registry/viewDefinition";
+import {
+  VIEW_MODES,
+  type ViewMode,
+} from "@shared/types/registry/viewDefinition";
 
 import { AuthView } from "@renderer/features/auth/AuthView";
 import { OperationView } from "@renderer/features/operation/OperationView";
@@ -14,13 +17,7 @@ import {
   ShopView,
 } from "@renderer/features/spreadSheet/SpreadSheetView";
 
-export const VIEW_MODES = {
-  OPERATION: "operation",
-  IRREGULAR: "irregular",
-  TODAY: "today",
-} as const satisfies Record<string, ViewMode>;
-
-export { type ViewMode };
+export { VIEW_MODES, type ViewMode };
 
 export const APP_VIEW_IDS = {
   OPERATION: "operation",

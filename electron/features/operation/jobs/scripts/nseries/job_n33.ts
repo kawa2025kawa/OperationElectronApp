@@ -6,12 +6,9 @@ import { PassThrough, type Readable } from "node:stream";
 import readline from "node:readline";
 
 import { parseCsvLine } from "@electron/features/operation/jobs/scripts/helpers/csvUtils";
-import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
-import {
-  getDateKey,
-  runJobWithLogger,
-} from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
+import { getDateKey } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
 import { getServiceCredentialAsync } from "@electron/features/system/systemService";
+import type { ScriptOutput } from "@electron/features/operation/runners/scriptRunner";
 
 const TARGET_CODES = ["S330", "S332"] as const;
 
@@ -51,13 +48,70 @@ const CONFIG = {
 } as const;
 
 /**
-- FEP FTPサーバー上の当日CSV（S330, S332）をストリーム走査し、未格納データの有無を検証する。
+ * FEP FTPサーバー上の当日CSV（S330, S332）をストリーム走査し、未格納データの有無を検証する。
  */
-export async function runJobN33(): Promise<string> {
-  return runJobWithLogger("FTPチェック処理に失敗しました", async (logger) => {
-    const result = await checkFtpCsvFiles();
-    return writeResultLog(logger, result);
-  });
+export async function runJobN33(): Promise<ScriptOutput> {
+  const result = await checkFtpCsvFiles();
+
+  const checkLines: string[] = [];
+  for (const item of result.results) {
+    if (!item.fileName) {
+      checkLines.push(`[${item.codeName}] 当日CSV (${result.today}) なし`);
+      continue;
+    }
+
+    checkLines.push(
+      `[${item.codeName}] ファイル: ${item.fileName} / 未格納: ${item.unassignedItems.length}件`,
+    );
+
+    if (item.unassignedItems.length > 0) {
+      for (const unassigned of item.unassignedItems) {
+        checkLines.push(`  - ${unassigned.code}:${unassigned.detail}`);
+      }
+    }
+  }
+
+  const sections = [
+    {
+      title: "FTP接続情報",
+      lines: [
+        `接続先        : ${result.host}:${result.port}`,
+        `フォルダ  : ${CONFIG.ftpDir}`,
+        `対象日付      : ${result.today}`,
+      ],
+    },
+    {
+      title: "チェック結果",
+      lines: checkLines,
+    },
+  ];
+
+  if (result.missingCodes.length > 0 || result.unassignedCodes.length > 0) {
+    const actionItems: string[] = [];
+
+    if (result.missingCodes.length > 0) {
+      actionItems.push(`当日CSVなし: ${result.missingCodes.join(", ")}`);
+    }
+
+    if (result.unassignedCodes.length > 0) {
+      actionItems.push(
+        `未格納データあり: ${result.unassignedCodes.join(", ")}`,
+      );
+    }
+
+    return {
+      outcome: "needsAction",
+      summary: `要対応項目あり (${actionItems.join("; ")})`,
+      sections,
+      data: result,
+    };
+  }
+
+  return {
+    outcome: "success",
+    sections,
+    data: result,
+  };
 }
 
 function isExcludedStoreCode(code: string): boolean {
@@ -176,47 +230,4 @@ async function checkFtpCsvFiles(): Promise<JobN33ResultData> {
   } finally {
     client.close();
   }
-}
-
-function writeResultLog(logger: JobLogger, result: JobN33ResultData): string {
-  logger.section("FTP接続情報");
-  logger.log(`接続先        : ${result.host}:${result.port}`);
-  logger.log(`フォルダ  : ${CONFIG.ftpDir}`);
-  logger.log(`対象日付      : ${result.today}`);
-
-  logger.section("チェック結果");
-  for (const item of result.results) {
-    if (!item.fileName) {
-      logger.log(`[${item.codeName}] 当日CSV (${result.today}) なし`);
-      continue;
-    }
-
-    logger.log(
-      `[${item.codeName}] ファイル: ${item.fileName} / 未格納: ${item.unassignedItems.length}件`,
-    );
-
-    if (item.unassignedItems.length > 0) {
-      for (const unassigned of item.unassignedItems) {
-        logger.log(`  - ${unassigned.code}:${unassigned.detail}`);
-      }
-    }
-  }
-
-  if (result.missingCodes.length > 0 || result.unassignedCodes.length > 0) {
-    const actionItems: string[] = [];
-
-    if (result.missingCodes.length > 0) {
-      actionItems.push(`当日CSVなし: ${result.missingCodes.join(", ")}`);
-    }
-
-    if (result.unassignedCodes.length > 0) {
-      actionItems.push(
-        `未格納データあり: ${result.unassignedCodes.join(", ")}`,
-      );
-    }
-
-    return logger.needsAction(`要対応項目あり (${actionItems.join("; ")})`);
-  }
-
-  return logger.complete();
 }

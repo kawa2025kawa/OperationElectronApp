@@ -4,46 +4,97 @@ import {
   NETWORK_HOSTS,
   getNetworkHostPath,
 } from "@electron/features/system/credentialStore";
-import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
 import {
+  evaluateKeywordCounts,
   listFilesInDir,
-  runJobWithLogger,
+  type KeywordCountCheckItem,
 } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
 import { withNetworkAuthRetry } from "@electron/features/operation/jobs/scripts/helpers/networkAuthHelper";
-import type { JobResult } from "@shared/types/operation/operationTypes";
+import type { ScriptOutput } from "@electron/features/operation/runners/scriptRunner";
 
 const CONFIG = {
   host: NETWORK_HOSTS.MDSYUHAI01,
   subPaths: ["if", "MASTER", "RCV"] as const,
   expectedFiles: [
-    { keyword: "htsf0060", count: 1 },
-    { keyword: "Syohin_toMD_N", count: 4 },
-    { keyword: "Tokusyo_toMD_N", count: 4 },
+    { keyword: "htsf0060", minCount: 1, maxCount: 1 },
+    { keyword: "Syohin_toMD_N", minCount: 4, maxCount: 4 },
+    { keyword: "Tokusyo_toMD_N", minCount: 4, maxCount: 4 },
   ],
 } as const;
 
-type FileMatchResult = {
-  keyword: string;
-  expectedCount: number;
-  actualCount: number;
-  missingCount: number;
-  fileNames: string[];
-};
-
 type JobResultData = {
   targetDir: string;
-  results: FileMatchResult[];
-  hasMismatch: boolean;
+  results: KeywordCountCheckItem[];
+  hasMissing: boolean;
+  hasExcess: boolean;
 };
 
 /**
  * 指定フォルダ内のキーワード別ファイル件数が想定通りであるかを確認する。
+ *
+ * 監視継続 (running):
+ * - 各キーワードのファイル件数が期待値未満（未着）の場合（バックグラウンドでポーリング監視）
+ *
+ * 業務上の要対応 (needsAction):
+ * - 各キーワードのファイル件数が期待値を超過している場合
  */
-export async function runJob62(): Promise<JobResult> {
-  return runJobWithLogger("ファイル処理に失敗しました", async (logger) => {
-    const result = await checkExpectedFiles();
-    return writeResultLog(logger, result);
-  });
+export async function runJob62(): Promise<ScriptOutput> {
+  const result = await checkExpectedFiles();
+
+  const sections = [
+    {
+      title: "対象フォルダ",
+      lines: [result.targetDir, ""],
+    },
+    {
+      title: "対象ファイル",
+      lines: [
+        ...result.results.map(
+          (item) =>
+            `${item.keyword} (検出: ${item.actualCount}, 未検出: ${item.missingCount})`,
+        ),
+        "",
+      ],
+    },
+  ];
+
+  if (result.hasExcess) {
+    const excessDetails = result.results
+      .filter((item) => item.excessCount > 0)
+      .map(
+        (item) =>
+          `${item.keyword} (期待: ${item.expectedCount}, 検出: ${item.actualCount})`,
+      );
+
+    return {
+      outcome: "needsAction",
+      summary: `ファイル件数超過: ${excessDetails.join(", ")}`,
+      sections,
+      data: result,
+    };
+  }
+
+  if (result.hasMissing) {
+    const missingDetails = result.results
+      .filter((item) => item.missingCount > 0)
+      .map(
+        (item) =>
+          `${item.keyword} (期待: ${item.expectedCount}, 検出: ${item.actualCount})`,
+      );
+
+    return {
+      outcome: "running",
+      summary: `ファイル未達 (${missingDetails.join(", ")})`,
+      sections,
+      data: result,
+    };
+  }
+
+  return {
+    outcome: "success",
+    sections,
+    data: result,
+  };
 }
 
 async function checkExpectedFiles(): Promise<JobResultData> {
@@ -52,61 +103,12 @@ async function checkExpectedFiles(): Promise<JobResultData> {
     listFilesInDir(targetDir),
   );
 
-  const results: FileMatchResult[] = CONFIG.expectedFiles.map(
-    ({ keyword, count }) => {
-      const matchedFiles = fileNames.filter((fileName) =>
-        fileName.includes(keyword),
-      );
-      const actualCount = matchedFiles.length;
-      const missingCount = Math.max(0, count - actualCount);
-
-      return {
-        keyword,
-        expectedCount: count,
-        actualCount,
-        missingCount,
-        fileNames: matchedFiles,
-      };
-    },
-  );
-
-  const hasMismatch = results.some(
-    (item) => item.actualCount !== item.expectedCount,
-  );
+  const evaluated = evaluateKeywordCounts(fileNames, CONFIG.expectedFiles);
 
   return {
     targetDir,
-    results,
-    hasMismatch,
-  };
-}
-
-function writeResultLog(logger: JobLogger, result: JobResultData): JobResult {
-  logger.section("対象フォルダ");
-  logger.log(result.targetDir);
-  logger.log();
-
-  logger.section("対象ファイル");
-  for (const item of result.results) {
-    logger.log(
-      `${item.keyword} (検出: ${item.actualCount}, 未検出: ${item.missingCount})`,
-    );
-  }
-  logger.log();
-
-  if (result.hasMismatch) {
-    return {
-      success: true,
-      kind: "needsAction",
-      message: logger.needsAction(),
-      data: result,
-    };
-  }
-
-  return {
-    success: true,
-    kind: "success",
-    message: logger.complete(),
-    data: result,
+    results: evaluated.results,
+    hasMissing: evaluated.hasMissing,
+    hasExcess: evaluated.hasExcess,
   };
 }

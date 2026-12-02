@@ -1,12 +1,9 @@
 // electron/features/operation/jobs/scripts/nseries/job_n31.ts
 
 import { chromium, type Browser, type Page } from "playwright";
-import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
-import {
-  getDateKey,
-  runJobWithLogger,
-} from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
+import { getDateKey } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
 import { getServiceCredentialAsync } from "@electron/features/system/systemService";
+import type { ScriptOutput } from "@electron/features/operation/runners/scriptRunner";
 
 interface JobN31ResultData {
   url: string;
@@ -50,13 +47,27 @@ const CONFIG = {
 } as const;
 
 /**
-- ベルク WEB-EDI にログインし、本日日付の発注一覧照会処理を自動実行する。
+ * ベルク WEB-EDI にログインし、本日日付の発注一覧照会処理を自動実行する。
  */
-export async function runJobN31(): Promise<string> {
-  return runJobWithLogger("WEB-EDI操作に失敗しました", async (logger) => {
-    const result = await executeWebEdiOrder();
-    return writeResultLog(logger, result);
-  });
+export async function runJobN31(): Promise<ScriptOutput> {
+  const result = await executeWebEdiOrder();
+
+  return {
+    outcome: "success",
+    summary: CONFIG.completionMessage,
+    sections: [
+      {
+        title: "WEB-EDI 操作情報",
+        lines: [
+          `接続先URL      : ${result.url}`,
+          `発注日        : ${result.orderDate}`,
+          `部門コード    : ${result.departmentCode}`,
+          `仕入先コード : ${result.supplierCode}`,
+        ],
+      },
+    ],
+    data: result,
+  };
 }
 
 async function selectSupplier(page: Page): Promise<void> {
@@ -124,14 +135,4 @@ async function executeWebEdiOrder(): Promise<JobN31ResultData> {
     }
     throw error;
   }
-}
-
-function writeResultLog(logger: JobLogger, result: JobN31ResultData): string {
-  logger.section("WEB-EDI 操作情報");
-  logger.log(`接続先URL      : ${result.url}`);
-  logger.log(`発注日        : ${result.orderDate}`);
-  logger.log(`部門コード    : ${result.departmentCode}`);
-  logger.log(`仕入先コード : ${result.supplierCode}`);
-
-  return logger.complete(CONFIG.completionMessage);
 }

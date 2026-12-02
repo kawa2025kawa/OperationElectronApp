@@ -22,7 +22,7 @@ import {
   generateDraftTemplate,
 } from "@electron/features/gmail/gmailService";
 import { uploadTempomaticDocuments } from "@electron/features/tempomatic/tempomaticService";
-import { runJobE41 } from "@electron/features/operation/jobs/scripts/eseries/job_e41";
+import { executeSingleScriptJob } from "@electron/features/operation/runners/scriptRunner";
 import { openExternalOrPath } from "@electron/features/system/systemService";
 import { registerIpcHandler } from "./index";
 
@@ -112,6 +112,11 @@ export function registerServiceIpc(): void {
       throw new Error(`ファイルが見つかりません: ${path.basename(cleanPath)}`);
     }
 
-    return runJobE41(cleanPath);
+    const result = await executeSingleScriptJob("E41", "E41", cleanPath);
+    if (result.success === false || result.kind === "error") {
+      throw new Error(result.message);
+    }
+
+    return result.message;
   });
 }

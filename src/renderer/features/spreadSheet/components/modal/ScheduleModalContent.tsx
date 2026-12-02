@@ -23,6 +23,13 @@ const PROFILE_LABELS = {
   SCHEDULE_LINK: "Schedulelink",
 } as const;
 
+const CONTACT_FIELDS = [
+  { key: "email", label: PROFILE_LABELS.EMAIL },
+  { key: "mobile", label: PROFILE_LABELS.MOBILE },
+  { key: "extension", label: PROFILE_LABELS.EXTENSION },
+  { key: "mobileShort", label: PROFILE_LABELS.MOBILE_SHORT },
+] as const;
+
 const TABLE_HEADER_LABELS = {
   CATEGORY: "区分",
   LOCATION: "場所",
@@ -31,38 +38,9 @@ const TABLE_HEADER_LABELS = {
   PM: "PM",
 } as const;
 
-interface ProfileFieldItem {
-  readonly key: string;
-  readonly label: string;
-  readonly value: string;
-}
-
 export const ScheduleModalContent: GlobalModalComponent<ScheduleModalContentProps> =
   memo(({ data }) => {
     const { state, actions } = useScheduleModalContent(data);
-
-    const contactItems: readonly ProfileFieldItem[] = [
-      {
-        key: "email",
-        label: PROFILE_LABELS.EMAIL,
-        value: state.profile.email,
-      },
-      {
-        key: "mobile",
-        label: PROFILE_LABELS.MOBILE,
-        value: state.profile.mobile,
-      },
-      {
-        key: "extension",
-        label: PROFILE_LABELS.EXTENSION,
-        value: state.profile.extension,
-      },
-      {
-        key: "mobileShort",
-        label: PROFILE_LABELS.MOBILE_SHORT,
-        value: state.profile.mobileShort,
-      },
-    ];
 
     return (
       <div className={styles.contentContainer}>
@@ -76,10 +54,12 @@ export const ScheduleModalContent: GlobalModalComponent<ScheduleModalContentProp
                 {state.profile.position}
               </span>
             </div>
-            {contactItems.map(({ key, label, value }) => (
+            {CONTACT_FIELDS.map(({ key, label }) => (
               <div key={key} className={styles.profileItem}>
                 <span className={styles.profileLabel}>{label}:</span>
-                <span className={styles.profileText}>{value}</span>
+                <span className={styles.profileText}>
+                  {state.profile[key]}
+                </span>
               </div>
             ))}
           </div>

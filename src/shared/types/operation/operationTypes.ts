@@ -26,6 +26,14 @@ export const WORK_TYPE = {
 
 export type OperationWorkType = (typeof WORK_TYPE)[keyof typeof WORK_TYPE];
 
+/**
+- 自動API問い合わせを行わず手動JCのみ許可し、
+- Status の確定はユーザーの手動操作のみで行う Job ID 一覧
+ */
+export const MANUAL_STATUS_DECISION_JOB_IDS: ReadonlySet<string> = new Set([
+  "ZCM8010",
+]);
+
 interface BaseOperationMaster {
   kanriNo: string;
   workName: string;
@@ -87,7 +95,20 @@ export interface ManualScriptExecutionInput {
 - Center
 - ========================= */
 
-export type ActiveFlags = Record<"is1CActive" | "is2CActive" | "is3CActive", boolean>;
+export const ACTIVE_FLAG_KEYS = [
+  "is1CActive",
+  "is2CActive",
+  "is3CActive",
+] as const;
+
+export type ActiveFlagKey = (typeof ACTIVE_FLAG_KEYS)[number];
+export type ActiveFlags = Record<ActiveFlagKey, boolean>;
+
+export const DEFAULT_ACTIVE_FLAGS: ActiveFlags = {
+  is1CActive: false,
+  is2CActive: false,
+  is3CActive: false,
+};
 
 /* =========================
 - Job Status

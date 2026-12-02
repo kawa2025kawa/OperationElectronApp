@@ -3,15 +3,15 @@
 import { useCallback, useRef, useState, type ChangeEvent } from "react";
 import { useShallow } from "zustand/shallow";
 
-import { EMAIL_TEMPLATE_OPTIONS } from "@renderer/features/other/types/gmailDraftUiTypes";
-import type {
-  EmailTemplateKey,
-  GmailDraftFormValues,
-} from "@renderer/features/other/types/gmailDraftUiTypes";
 import { useModalFooterSync } from "@renderer/hooks/useModalFooterSync";
 import { otherIpcService } from "@renderer/services/ipcServices";
 import { useAppStore } from "@renderer/store";
 import { toErrorMessage } from "@renderer/utils/rendererUtils";
+import {
+  EMAIL_TEMPLATE_OPTIONS,
+  type EmailTemplateKey,
+  type GmailDraftFormValues,
+} from "@shared/types/electron/ipcTypes";
 
 interface GmailMessage {
   text: string;
@@ -50,8 +50,8 @@ export function useGmailModalLogic() {
   const [formValues, setFormValues] = useState<GmailDraftFormValues>(
     createInitialFormValues,
   );
-  const [isProcessing, setIsProcessing] = useState<boolean>(false);
-  const [isLoadingTemplate, setIsLoadingTemplate] = useState<boolean>(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [isLoadingTemplate, setIsLoadingTemplate] = useState(false);
   const [infoMessage, setInfoMessage] = useState<GmailMessage>(
     DEFAULT_GMAIL_MESSAGE,
   );
@@ -73,10 +73,9 @@ export function useGmailModalLogic() {
   const handleTemplateChange = useCallback(async (value: unknown) => {
     if (isProcessingRef.current) return;
 
-    const nextKey = (value as EmailTemplateKey | null) ?? null;
     const requestSeq = ++templateRequestSeqRef.current;
 
-    if (!nextKey) {
+    if (!value) {
       setIsLoadingTemplate(false);
       setTemplateKey(null);
       setFormValues(createInitialFormValues());
@@ -84,11 +83,10 @@ export function useGmailModalLogic() {
       return;
     }
 
-    const option = EMAIL_TEMPLATE_OPTIONS.find((item) => item.key === nextKey);
+    const option = EMAIL_TEMPLATE_OPTIONS.find((item) => item.key === value);
     if (!option) return;
 
-    const key: EmailTemplateKey = option.key;
-    setTemplateKey(key);
+    setTemplateKey(option.key);
     setIsLoadingTemplate(true);
     setInfoMessage({
       text: `テンプレート (${option.label}) を読み込んでいます...`,
@@ -97,7 +95,7 @@ export function useGmailModalLogic() {
 
     try {
       const draft = await otherIpcService.generateDraftTemplate({
-        templateKey: key,
+        templateKey: option.key,
       });
 
       if (requestSeq !== templateRequestSeqRef.current) return;

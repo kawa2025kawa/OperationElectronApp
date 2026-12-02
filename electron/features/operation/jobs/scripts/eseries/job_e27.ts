@@ -5,13 +5,11 @@ import path from "node:path";
 import fs from "fs-extra";
 import { format } from "date-fns";
 
-import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
-import {
-  resolveSingleInputFile,
-  runJobWithLogger,
-} from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
-import type { ScriptFilePath } from "@electron/features/operation/runners/scriptRunner";
-import type { JobResult } from "@shared/types/operation/operationTypes";
+import { resolveSingleInputFile } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
+import type {
+  ScriptFilePath,
+  ScriptOutput,
+} from "@electron/features/operation/runners/scriptRunner";
 
 const CONFIG = {
   recordLength: 256,
@@ -53,15 +51,48 @@ interface JobE27ResultData {
 }
 
 /**
-- ドロップされた STR_DSP ファイルをデスクトップへ出力し、
-- 256バイト単位の固定長レコード検証・日付修正（yymm20）・部門コード欠落チェックを実行する。
+ * ドロップされた STR_DSP ファイルをデスクトップへ出力し、
+ * 256バイト単位の固定長レコード検証・日付修正（yymm20）・部門コード欠落チェックを実行する。
  */
-export async function runJobE27(filePath?: ScriptFilePath): Promise<JobResult> {
-  return runJobWithLogger("STR_DSP 処理に失敗しました", async (logger) => {
-    const inputFilePath = await resolveSingleInputFile(filePath);
-    const result = await processStrDspFile(inputFilePath);
-    return writeResultLog(logger, result);
-  });
+export async function runJobE27(
+  filePath?: ScriptFilePath,
+): Promise<ScriptOutput> {
+  const inputFilePath = await resolveSingleInputFile(filePath);
+  const result = await processStrDspFile(inputFilePath);
+
+  const sections = [
+    {
+      title: "レコード検証結果",
+      lines: [
+        `期待日付 (35バイト目) : ${result.expectedDateStr}`,
+        `日付修正件数          : ${result.modifiedDetails.length}件`,
+        ...result.modifiedDetails.map(
+          (mod) =>
+            `  [${mod.fileName} / ${mod.rowNumber}行目] "${mod.before}" -> "${mod.after}"`,
+        ),
+      ],
+    },
+  ];
+
+  if (result.missingDepartments.length > 0) {
+    return {
+      outcome: "needsAction",
+      sections: [
+        ...sections,
+        {
+          title: "未検出部門",
+          lines: result.missingDepartments.map((dept) => dept.name),
+        },
+      ],
+      data: result,
+    };
+  }
+
+  return {
+    outcome: "success",
+    sections,
+    data: result,
+  };
 }
 
 async function readFileWithRetry(filePath: string): Promise<Buffer> {
@@ -206,41 +237,5 @@ async function processStrDspFile(
     totalRecords,
     modifiedDetails,
     missingDepartments,
-  };
-}
-
-function writeResultLog(
-  logger: JobLogger,
-  result: JobE27ResultData,
-): JobResult {
-  logger.section("レコード検証結果");
-  logger.log(`期待日付 (35バイト目) : ${result.expectedDateStr}`);
-  logger.log(`日付修正件数          : ${result.modifiedDetails.length}件`);
-
-  for (const mod of result.modifiedDetails) {
-    logger.log(
-      `  [${mod.fileName} / ${mod.rowNumber}行目] "${mod.before}" -> "${mod.after}"`,
-    );
-  }
-
-  if (result.missingDepartments.length > 0) {
-    logger.section("未検出部門");
-    for (const dept of result.missingDepartments) {
-      logger.log(dept.name);
-    }
-
-    return {
-      success: true,
-      kind: "needsAction",
-      message: logger.needsAction(),
-      data: result,
-    };
-  }
-
-  return {
-    success: true,
-    kind: "success",
-    message: logger.complete(),
-    data: result,
   };
 }

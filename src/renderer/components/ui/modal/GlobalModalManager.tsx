@@ -39,37 +39,39 @@ export const GlobalModalManager = memo(function GlobalModalManager() {
     [isProcessing, handleCancel],
   );
 
-  const modalRoot =
-    typeof document !== "undefined"
-      ? document.getElementById("modal-root")
-      : null;
-
   const width = config?.width ?? MODAL_SIZES.DEFAULT.width;
   const height = config?.height ?? MODAL_SIZES.DEFAULT.height;
   const popupStyle = useMemo(() => ({ width, height }), [width, height]);
 
   const rightActions = config?.rightActions;
-  const computedRightActions = useMemo<ModalAction[]>(() => {
-    if (rightActions?.length) return rightActions;
+  const computedRightActions = useMemo<ModalAction[]>(
+    () =>
+      rightActions?.length
+        ? rightActions
+        : [
+            {
+              id: "default-close",
+              label: "閉じる",
+              onClick: handleCancel,
+              variant: "default",
+            },
+          ],
+    [rightActions, handleCancel],
+  );
 
-    return [
-      {
-        id: "default-close",
-        label: "閉じる",
-        onClick: handleCancel,
-        variant: "default",
-      },
-    ];
-  }, [rightActions, handleCancel]);
+  const modalRoot =
+    typeof document !== "undefined"
+      ? document.getElementById("modal-root")
+      : null;
 
   if (!modalRoot) {
     return null;
   }
 
   const message = config?.message ?? null;
-  const messageType = message?.type ?? "info";
-  const messageClass =
-    styles.messageTypes[messageType] ?? styles.messageTypes.info;
+  const messageClass = message
+    ? (styles.messageTypes[message.type ?? "info"] ?? styles.messageTypes.info)
+    : undefined;
 
   return (
     <Dialog.Root

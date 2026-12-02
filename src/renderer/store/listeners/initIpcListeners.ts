@@ -17,16 +17,10 @@ export function setupInitIpcListeners(getState: GetAppState): void {
   const unbindStatus = window.electronAPI.on(
     IPC_CHANNELS.OPERATION.STATUS_UPDATED,
     (notification) => {
-      switch (notification.type) {
-        case "updated":
-          handleStatusToastNotification(notification.update);
-          getState().applyOperationStatusUpdates([notification]);
-          break;
-
-        case "cleared":
-          getState().applyOperationStatusUpdates([notification]);
-          break;
+      if (notification.type === "updated") {
+        handleStatusToastNotification(notification.update);
       }
+      getState().applyOperationStatusUpdates([notification]);
     },
   );
 

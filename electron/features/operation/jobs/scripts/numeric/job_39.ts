@@ -6,15 +6,13 @@ import {
   NETWORK_HOSTS,
   getNetworkHostPath,
 } from "@electron/features/system/credentialStore";
-import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
 import {
   checkFileUpdatedToday,
   getDateKey,
   listFilesInDir,
-  runJobWithLogger,
 } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
 import { withNetworkAuthRetry } from "@electron/features/operation/jobs/scripts/helpers/networkAuthHelper";
-import type { JobResult } from "@shared/types/operation/operationTypes";
+import type { ScriptOutput } from "@electron/features/operation/runners/scriptRunner";
 
 const CONFIG = {
   host: NETWORK_HOSTS.MDSYUHAI01,
@@ -42,11 +40,65 @@ type JobResultData = {
 /**
  * 時間帯（午前・午後）に応じたフォルダの対象ファイル存在・更新日を確認する。
  */
-export async function runJob39(): Promise<JobResult> {
-  return runJobWithLogger("ファイル処理に失敗しました", async (logger) => {
-    const result = await checkTargetFiles();
-    return writeResultLog(logger, result);
-  });
+export async function runJob39(): Promise<ScriptOutput> {
+  const result = await checkTargetFiles();
+
+  const actionErrors: string[] = [];
+  const pendingErrors: string[] = [];
+  const resultLines: string[] = [];
+
+  for (const item of result.results) {
+    if (item.error) {
+      const summary = `${item.targetName} (${item.error})`;
+      if (item.issueType === "pending") {
+        pendingErrors.push(summary);
+      } else {
+        actionErrors.push(summary);
+      }
+      resultLines.push(`  [${item.targetName}] ${item.error}`);
+    }
+
+    for (const name of item.foundNames) {
+      resultLines.push(name);
+    }
+  }
+
+  const sections = [
+    {
+      lines: [
+        `時間帯判定        : ${result.isBeforeNoon ? "午前 (12時前)" : "午後 (12時以降)"}`,
+        `対象フォルダ : ${result.targetDir}`,
+      ],
+    },
+    {
+      title: "確認結果",
+      lines: resultLines,
+    },
+  ];
+
+  if (actionErrors.length > 0) {
+    return {
+      outcome: "needsAction",
+      summary: `NG: ${actionErrors.join(", ")}`,
+      sections,
+      data: result,
+    };
+  }
+
+  if (pendingErrors.length > 0) {
+    return {
+      outcome: "running",
+      summary: `ファイル未検出・未更新 (${pendingErrors.join(", ")})`,
+      sections,
+      data: result,
+    };
+  }
+
+  return {
+    outcome: "success",
+    sections,
+    data: result,
+  };
 }
 
 async function checkTargetFiles(): Promise<JobResultData> {
@@ -131,58 +183,4 @@ async function checkTargetFiles(): Promise<JobResultData> {
       results,
     };
   });
-}
-
-function writeResultLog(logger: JobLogger, result: JobResultData): JobResult {
-  logger.log(
-    `時間帯判定        : ${result.isBeforeNoon ? "午前 (12時前)" : "午後 (12時以降)"}`,
-  );
-  logger.log(`対象フォルダ : ${result.targetDir}`);
-
-  logger.section("確認結果");
-  const actionErrors: string[] = [];
-  const pendingErrors: string[] = [];
-
-  for (const item of result.results) {
-    if (item.error) {
-      const summary = `${item.targetName} (${item.error})`;
-      if (item.issueType === "pending") {
-        pendingErrors.push(summary);
-      } else {
-        actionErrors.push(summary);
-      }
-      logger.log(`  [${item.targetName}] ${item.error}`);
-    }
-
-    for (const name of item.foundNames) {
-      logger.log(name);
-    }
-  }
-
-  if (actionErrors.length > 0) {
-    return {
-      success: true,
-      kind: "needsAction",
-      message: logger.needsAction(`NG: ${actionErrors.join(", ")}`),
-      data: result,
-    };
-  }
-
-  if (pendingErrors.length > 0) {
-    return {
-      success: true,
-      kind: "running",
-      message: logger.complete(
-        `ファイル未検出・未更新 (${pendingErrors.join(", ")})。バックグラウンドで監視中`,
-      ),
-      data: result,
-    };
-  }
-
-  return {
-    success: true,
-    kind: "success",
-    message: logger.complete(),
-    data: result,
-  };
 }

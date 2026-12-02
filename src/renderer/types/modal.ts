@@ -10,10 +10,14 @@ export const MODAL_SIZES = {
 } as const satisfies Record<string, { readonly width: string; readonly height: string }>;
 
 /**
- * モーダルタイトルの定義（一元管理）
+- モーダルタイトルの定義（一元管理）
  */
 export const MODAL_TITLES = {
+  GMAIL: "Gmail",
   PDF_UPLOAD: "Tempomatic PDF",
+  GIFT_MD: "ギフトMD処理",
+  RESET_STATUS: "ステータスの全リセット",
+  STATUS_SYNC: "Status 引き継ぎ",
   LINK_LIST: "リンク一覧",
 } as const;
 

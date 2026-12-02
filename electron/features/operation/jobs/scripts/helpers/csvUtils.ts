@@ -5,6 +5,7 @@ import fs from "fs-extra";
 import iconv from "iconv-lite";
 import Papa from "papaparse";
 import { readEncodedText } from "./jobRunnerHelper";
+import { formatAlignedColumns } from "./logFormatHelper";
 
 export type CsvRow = {
   columns: string[];
@@ -24,6 +25,30 @@ type CsvOptions = {
 interface ExcelCellObject {
   result?: unknown;
   richText?: Array<{ text?: unknown }>;
+}
+
+export interface StoreBudgetBaseEntry {
+  readonly storeCode: string;
+  readonly displayLabel: string;
+  readonly amount: number;
+}
+
+export interface StoreBudgetComparisonRow {
+  readonly storeCode: string;
+  readonly displayLabel: string;
+  readonly primaryAmount: number;
+  readonly secondaryAmount: number;
+  readonly diff: number;
+}
+
+export interface StoreBudgetComparisonSummary {
+  readonly matchedCount: number;
+  readonly ignoredCount: number;
+  readonly totalPrimaryAmount: number;
+  readonly totalSecondaryAmount: number;
+  readonly totalDiff: number;
+  readonly hasDifference: boolean;
+  readonly comparisons: StoreBudgetComparisonRow[];
 }
 
 export function parseCsvLine(line: string): string[] {
@@ -186,4 +211,98 @@ export async function aggregateCsvAmountByStore(
   }
 
   return result;
+}
+
+export function compareStoreBudgets(
+  primaryMap: ReadonlyMap<string, StoreBudgetBaseEntry>,
+  secondaryMap: ReadonlyMap<string, number>,
+  emptyMatchErrorMessage: string,
+): StoreBudgetComparisonSummary {
+  let matchedCount = 0;
+  let ignoredCount = 0;
+  let totalPrimaryAmount = 0;
+  let totalSecondaryAmount = 0;
+  let hasDifference = false;
+
+  const comparisons: StoreBudgetComparisonRow[] = [];
+  const sortedCodes = [...primaryMap.keys()].sort(
+    (a, b) => Number(a) - Number(b),
+  );
+
+  for (const storeCode of sortedCodes) {
+    const primaryEntry = primaryMap.get(storeCode)!;
+
+    if (!secondaryMap.has(storeCode)) {
+      ignoredCount += 1;
+      continue;
+    }
+
+    const secondaryAmount = secondaryMap.get(storeCode)!;
+    const diff = primaryEntry.amount - secondaryAmount;
+
+    matchedCount += 1;
+    totalPrimaryAmount += primaryEntry.amount;
+    totalSecondaryAmount += secondaryAmount;
+
+    if (Math.abs(diff) > 0.0001) {
+      hasDifference = true;
+    }
+
+    comparisons.push({
+      storeCode,
+      displayLabel: primaryEntry.displayLabel,
+      primaryAmount: primaryEntry.amount,
+      secondaryAmount,
+      diff,
+    });
+  }
+
+  if (matchedCount === 0) {
+    throw new Error(emptyMatchErrorMessage);
+  }
+
+  const totalDiff = totalPrimaryAmount - totalSecondaryAmount;
+  if (Math.abs(totalDiff) > 0.0001) {
+    hasDifference = true;
+  }
+
+  return {
+    matchedCount,
+    ignoredCount,
+    totalPrimaryAmount,
+    totalSecondaryAmount,
+    totalDiff,
+    hasDifference,
+    comparisons,
+  };
+}
+
+export function formatBudgetComparisonLines(
+  comparisons: readonly StoreBudgetComparisonRow[],
+  primaryLabel: string,
+  secondaryLabel: string,
+): string[] {
+  return formatAlignedColumns(comparisons, [
+    {
+      prefix: "店舗[",
+      getValue: (item) => item.displayLabel,
+      align: "left",
+      suffix: "]",
+    },
+    {
+      prefix: `${primaryLabel}: `,
+      getValue: (item) => formatYen(item.primaryAmount),
+      align: "right",
+    },
+    {
+      prefix: `${secondaryLabel}: `,
+      getValue: (item) => formatYen(item.secondaryAmount),
+      align: "right",
+    },
+    {
+      prefix: "差: ",
+      getValue: (item) => formatSignedYen(item.diff),
+      align: "right",
+    },
+  ]);
 }

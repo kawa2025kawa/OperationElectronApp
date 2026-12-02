@@ -84,24 +84,7 @@ function isAllowedUncHost(normalizedPath: string): boolean {
   }
 
   const host = extractHostName(normalizedPath).toLowerCase();
-  if (!host) {
-    return false;
-  }
-
-  const allowedHosts = getAllowedNetworkHosts();
-  if (allowedHosts.has(host)) {
-    return true;
-  }
-
-  // FQDN指定時はショートホスト名でも照合する
-  if (!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) && host.includes(".")) {
-    const shortName = host.split(".")[0];
-    if (shortName && allowedHosts.has(shortName)) {
-      return true;
-    }
-  }
-
-  return false;
+  return Boolean(host) && getAllowedNetworkHosts().has(host);
 }
 
 function isAllowedBaseLocation(normalizedPath: string): boolean {
@@ -111,11 +94,10 @@ function isAllowedBaseLocation(normalizedPath: string): boolean {
     os.tmpdir(),
   ];
 
-  if (localBaseDirs.some((base) => isSubPathOf(normalizedPath, base))) {
-    return true;
-  }
-
-  return isAllowedUncHost(normalizedPath);
+  return (
+    localBaseDirs.some((base) => isSubPathOf(normalizedPath, base)) ||
+    isAllowedUncHost(normalizedPath)
+  );
 }
 
 async function assertAllowedLocalPath(normalizedPath: string): Promise<void> {

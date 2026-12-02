@@ -1,6 +1,6 @@
 // src/renderer/features/operation/components/contextMenu/useStatusContextMenu.ts
 
-import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useMemo } from "react";
 import { normalizeDisplayStatus } from "@renderer/features/operation/utils/operationDisplayUtils";
 import { useAppStore } from "@renderer/store";
 import { JOB_STATUS_LABEL } from "@renderer/styles/tokens/statusTheme";
@@ -48,23 +48,17 @@ export function useStatusContextMenu(
     (state) => state.updateOperationStatus,
   );
 
-  const kanriNoRef = useRef(kanriNo);
-  useLayoutEffect(() => {
-    kanriNoRef.current = kanriNo;
-  }, [kanriNo]);
-
   const handleSelectStatus = useCallback(
     (status: JobStatus) => {
-      const targetKanriNo = kanriNoRef.current;
-      if (!targetKanriNo) return;
+      if (!kanriNo) return;
 
       updateOperationStatus({
-        kanriNo: targetKanriNo,
+        kanriNo,
         status,
         comment: "",
       });
     },
-    [updateOperationStatus],
+    [kanriNo, updateOperationStatus],
   );
 
   const primaryItems = useMemo(

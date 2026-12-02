@@ -7,12 +7,12 @@ import {
   NETWORK_HOSTS,
   getNetworkHostPath,
 } from "@electron/features/system/credentialStore";
-import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
-import {
-  listFilesInDir,
-  runJobWithLogger,
-} from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
+import { listFilesInDir } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
 import { withNetworkAuthRetry } from "@electron/features/operation/jobs/scripts/helpers/networkAuthHelper";
+import {
+  ScriptExecutionError,
+  type ScriptOutput,
+} from "@electron/features/operation/runners/scriptRunner";
 
 const CONFIG = {
   host: NETWORK_HOSTS.MDSYUHAI01,
@@ -42,15 +42,61 @@ type Job20CheckResult = {
 /**
  * 本日分と先週分の対象ファイルを比較する。
  */
-export async function runJob20(): Promise<string> {
+export async function runJob20(): Promise<ScriptOutput> {
   const targetDir = getNetworkHostPath(CONFIG.host, ...CONFIG.subPaths);
-  return runJobWithLogger(
-    `対象ファイルの確認中にシステムエラーが発生しました: ${targetDir}`,
-    async (logger) => {
-      const result = await findTargetFiles(targetDir);
-      return writeResultLog(logger, result);
-    },
-  );
+  let result: Job20CheckResult;
+
+  try {
+    result = await findTargetFiles(targetDir);
+  } catch (error: unknown) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new ScriptExecutionError(
+      detail,
+      [],
+      `対象ファイルの確認中にシステムエラーが発生しました: ${targetDir}`,
+    );
+  }
+
+  const checkLines: string[] = [];
+
+  if (result.todayFile !== null) {
+    checkLines.push(`本日分 : ${result.todayFile.fileName}`);
+    checkLines.push(`サイズ : ${result.todayFile.sizeKb.toFixed(2)} KB`);
+  }
+
+  if (result.lastWeekFile !== null) {
+    checkLines.push(`先週分 : ${result.lastWeekFile.fileName}`);
+    checkLines.push(`サイズ : ${result.lastWeekFile.sizeKb.toFixed(2)} KB`);
+  }
+
+  if (result.diffKb !== null) {
+    checkLines.push(`サイズ差分 : ${result.diffKb.toFixed(2)} KB`);
+    checkLines.push(`許容閾値 : ${CONFIG.maxDiffKb.toFixed(0)} KB`);
+  }
+
+  if (result.needsAction) {
+    return {
+      outcome: "needsAction",
+      summary: result.message ?? "対象ファイルの確認が必要です",
+      sections: [
+        { lines: [`対象フォルダ : ${result.targetDir}`] },
+        { title: "ファイル確認結果", lines: checkLines },
+      ],
+      data: result,
+    };
+  }
+
+  return {
+    outcome: "success",
+    sections: [
+      { lines: [`対象フォルダ : ${result.targetDir}`] },
+      {
+        title: "ファイル確認結果",
+        lines: [...checkLines, "判定結果 : 正常 (閾値内)"],
+      },
+    ],
+    data: result,
+  };
 }
 
 function findTargetFile(
@@ -141,33 +187,4 @@ async function findTargetFiles(targetDir: string): Promise<Job20CheckResult> {
     needsAction: false,
     message: null,
   };
-}
-
-function writeResultLog(logger: JobLogger, result: Job20CheckResult): string {
-  logger.log(`対象フォルダ : ${result.targetDir}`);
-
-  logger.section("ファイル確認結果");
-
-  if (result.todayFile !== null) {
-    logger.log(`本日分 : ${result.todayFile.fileName}`);
-    logger.log(`サイズ : ${result.todayFile.sizeKb.toFixed(2)} KB`);
-  }
-
-  if (result.lastWeekFile !== null) {
-    logger.log(`先週分 : ${result.lastWeekFile.fileName}`);
-    logger.log(`サイズ : ${result.lastWeekFile.sizeKb.toFixed(2)} KB`);
-  }
-
-  if (result.diffKb !== null) {
-    logger.log(`サイズ差分 : ${result.diffKb.toFixed(2)} KB`);
-    logger.log(`許容閾値 : ${CONFIG.maxDiffKb.toFixed(0)} KB`);
-  }
-
-  if (result.needsAction) {
-    return logger.needsAction(result.message ?? "対象ファイルの確認が必要です");
-  }
-
-  logger.log("判定結果 : 正常 (閾値内)");
-
-  return logger.complete();
 }

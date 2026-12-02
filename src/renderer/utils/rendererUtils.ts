@@ -2,14 +2,16 @@
 
 import { TZDate } from "@date-fns/tz";
 import { format, isValid, parseISO } from "date-fns";
-import { toErrorMessage } from "@shared/utils/sharedUtils";
+import {
+  JAPAN_DATE_TIME_FORMAT,
+  JST_TIME_ZONE,
+  toErrorMessage,
+} from "@shared/utils/sharedUtils";
 
-export { toErrorMessage };
+export { JST_TIME_ZONE, toErrorMessage };
 
 export const EMPTY_VALUE_FALLBACK = "-" as const;
-export const JST_TIME_ZONE = "Asia/Tokyo" as const;
 
-const JAPAN_DATE_TIME_FORMAT = "yyyy/MM/dd HH:mm:ss" as const;
 const ISO_DATE_TIME_PATTERN =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 

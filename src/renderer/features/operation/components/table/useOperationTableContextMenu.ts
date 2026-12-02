@@ -3,7 +3,6 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -79,8 +78,8 @@ function buildLaserCoordinates(
 }
 
 /**
-- コンテキストメニューの開閉状態を OperationTable の state から分離し、
-- 右クリック開閉・レーザー計測時にテーブル本体や行が再レンダリングされないようにする。
+ * コンテキストメニューの開閉状態を OperationTable の state から分離し、
+ * 右クリック開閉・レーザー計測時にテーブル本体や行が再レンダリングされないようにする。
  */
 export function useOperationTableContextMenuStore(): OperationTableContextMenuStore {
   const targetRef = useRef<ContextMenuTarget | null>(null);
@@ -175,43 +174,38 @@ export function useOperationTableContextMenuLayer(
 
   const [laserCoords, setLaserCoords] = useState<LaserCoordinates | null>(null);
   const animationFrameRef = useRef<number | null>(null);
-  const targetRef = useRef(target);
 
-  useLayoutEffect(() => {
-    targetRef.current = target;
-  }, [target]);
+  const popupRef = useCallback(
+    (popup: HTMLDivElement | null) => {
+      if (animationFrameRef.current !== null) {
+        cancelAnimationFrame(animationFrameRef.current);
+        animationFrameRef.current = null;
+      }
 
-  const popupRef = useCallback((popup: HTMLDivElement | null) => {
-    if (animationFrameRef.current !== null) {
-      cancelAnimationFrame(animationFrameRef.current);
-      animationFrameRef.current = null;
-    }
+      if (!popup || !store.getSnapshot()) {
+        setLaserCoords(null);
+        return;
+      }
 
-    const currentTarget = targetRef.current;
-    if (!popup || !currentTarget) {
-      setLaserCoords(null);
-      return;
-    }
+      animationFrameRef.current = requestAnimationFrame(() => {
+        animationFrameRef.current = null;
 
-    animationFrameRef.current = requestAnimationFrame(() => {
-      animationFrameRef.current = null;
+        const latestTarget = store.getSnapshot();
+        if (!latestTarget) return;
 
-      const latestTarget = targetRef.current;
-      if (!latestTarget) return;
+        const popupRect = popup.getBoundingClientRect();
+        if (!popupRect.width && !popupRect.height) return;
 
-      const popupRect = popup.getBoundingClientRect();
-      if (!popupRect.width && !popupRect.height) return;
-
-      setLaserCoords(buildLaserCoordinates(latestTarget.rowRect, popupRect));
-    });
-  }, []);
+        setLaserCoords(buildLaserCoordinates(latestTarget.rowRect, popupRect));
+      });
+    },
+    [store],
+  );
 
   const isOpen = target !== null;
 
   useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
+    if (!isOpen) return;
 
     window.addEventListener("resize", store.close);
     return () => {

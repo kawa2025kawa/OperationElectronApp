@@ -1,6 +1,9 @@
 // electron/features/operation/jobs/scripts/numeric/job_6066.ts
 
-import { runJobWithLogger } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
+import {
+  ScriptExecutionError,
+  type ScriptOutput,
+} from "@electron/features/operation/runners/scriptRunner";
 
 interface HaitaRecord {
   SYOHINCD?: string;
@@ -63,39 +66,50 @@ function isValidRecord(
   );
 }
 
-export async function runJob6066(): Promise<string> {
-  return runJobWithLogger("API 接続エラー", async (logger) => {
-    let raw: unknown;
+export async function runJob6066(): Promise<ScriptOutput> {
+  let raw: unknown;
 
-    try {
-      const response = await fetch(
-        `${CONFIG.apiUrl}?SQL=${encodeURIComponent(CONFIG.sql)}`,
-      );
+  try {
+    const response = await fetch(
+      `${CONFIG.apiUrl}?SQL=${encodeURIComponent(CONFIG.sql)}`,
+    );
 
-      if (!response.ok) {
-        throw new Error(`HTTP エラー: ${response.status}`);
-      }
-
-      raw = await response.json();
-    } catch {
-      logger.log("API リクエスト失敗");
-      throw logger.fail("API 接続エラー");
+    if (!response.ok) {
+      throw new Error(`HTTP エラー: ${response.status}`);
     }
 
-    const apiData = parseApiResponse(raw);
-    const record = apiData?.status === "0" ? apiData.datas?.[0] : undefined;
+    raw = await response.json();
+  } catch {
+    throw new ScriptExecutionError(
+      "",
+      [{ lines: ["API リクエスト失敗"] }],
+      "API 接続エラー",
+    );
+  }
 
-    if (!isValidRecord(record)) {
-      logger.log("排他制御レコードの取得に失敗しました");
-      throw logger.fail("レコード取得失敗");
-    }
+  const apiData = parseApiResponse(raw);
+  const record = apiData?.status === "0" ? apiData.datas?.[0] : undefined;
 
-    const updatedAt = `${formatDate(record.MTN_DATE)} ${formatTime(record.MTN_TIME)}`;
+  if (!isValidRecord(record)) {
+    throw new ScriptExecutionError(
+      "",
+      [{ lines: ["排他制御レコードの取得に失敗しました"] }],
+      "レコード取得失敗",
+    );
+  }
 
-    logger.log(`  状態              : ${record.SYOHINCD}`);
-    logger.log(`  更新者            : ${record.MTN_USERNAME}`);
-    logger.log(`  更新日時          : ${updatedAt}`);
+  const updatedAt = `${formatDate(record.MTN_DATE)} ${formatTime(record.MTN_TIME)}`;
 
-    return logger.complete();
-  });
+  return {
+    outcome: "success",
+    sections: [
+      {
+        lines: [
+          `  状態              : ${record.SYOHINCD}`,
+          `  更新者            : ${record.MTN_USERNAME}`,
+          `  更新日時          : ${updatedAt}`,
+        ],
+      },
+    ],
+  };
 }

@@ -6,8 +6,11 @@ import { ZipArchive } from "archiver";
 import { format, isSameDay } from "date-fns";
 import fs from "fs-extra";
 import iconv from "iconv-lite";
-import type { ScriptFilePath } from "@electron/features/operation/runners/scriptRunner";
-import { JobLogger } from "./jobLogger";
+import type {
+  ScriptFilePath,
+  ScriptLogSection,
+  ScriptOutput,
+} from "@electron/features/operation/runners/scriptRunner";
 
 interface CreateZipOptions {
   filePaths: string[];
@@ -33,6 +36,21 @@ interface ZipSourceFile {
   filePath: string;
   fileName: string;
   mtime: Date;
+}
+
+export interface KeywordCountRule {
+  readonly keyword: string;
+  readonly minCount: number;
+  readonly maxCount?: number;
+}
+
+export interface KeywordCountCheckItem {
+  readonly keyword: string;
+  readonly expectedCount: number;
+  readonly actualCount: number;
+  readonly missingCount: number;
+  readonly excessCount: number;
+  readonly fileNames: string[];
 }
 
 export async function directoryExists(dirPath: string): Promise<boolean> {
@@ -152,24 +170,6 @@ export async function createZipArchive(
     return outputZipPath;
   } catch {
     return null;
-  }
-}
-
-export async function runJobWithLogger<T>(
-  defaultErrorPrefix: string,
-  handler: (logger: JobLogger) => Promise<T>,
-): Promise<T> {
-  const logger = new JobLogger();
-
-  try {
-    return await handler(logger);
-  } catch (error: unknown) {
-    if (error instanceof Error && error.message.includes("\n\n▶ ")) {
-      throw error;
-    }
-
-    const detail = error instanceof Error ? ` (${error.message})` : "";
-    throw logger.fail(`${defaultErrorPrefix}${detail}`);
   }
 }
 
@@ -384,25 +384,27 @@ export async function checkAndArchiveTodayFiles(
   return { matchedFiles, dateIssueFiles, zipFilePath };
 }
 
-export function logCheckedFiles(
-  logger: JobLogger,
+export function buildCheckedFilesSection(
   files: readonly CheckedFileStatus[],
   sectionTitle = "検出ファイル",
-): void {
-  if (files.length === 0) return;
+): ScriptLogSection[] {
+  if (files.length === 0) return [];
 
-  logger.section(sectionTitle);
-  for (const file of files) {
-    const timeLabel = file.mtime ? formatDateTime(file.mtime) : "不明";
-    logger.log(`${file.fileName} (${timeLabel})`);
-  }
+  return [
+    {
+      title: sectionTitle,
+      lines: files.map((file) => {
+        const timeLabel = file.mtime ? formatDateTime(file.mtime) : "不明";
+        return `${file.fileName} (${timeLabel})`;
+      }),
+    },
+  ];
 }
 
-export function logDateIssuesAndNeedsAction(
-  logger: JobLogger,
+export function buildDateIssuesNeedsActionOutput(
+  baseSections: readonly ScriptLogSection[],
   dateIssueFiles: readonly CheckedFileStatus[],
-): string {
-  logger.section("日付不整合ファイル");
+): ScriptOutput {
   const issues = dateIssueFiles.map((file) => {
     const dateLabel = file.mtime
       ? formatDateTime(file.mtime, "yyyy/MM/dd")
@@ -410,9 +412,58 @@ export function logDateIssuesAndNeedsAction(
     return `更新日が本日ではありません: ${file.fileName} (${dateLabel})`;
   });
 
-  for (const issue of issues) {
-    logger.log(issue);
-  }
+  return {
+    outcome: "needsAction",
+    summary: issues.join("\n"),
+    sections: [
+      ...baseSections,
+      {
+        title: "日付不整合ファイル",
+        lines: issues,
+      },
+    ],
+  };
+}
 
-  return logger.needsAction(issues.join("\n"));
+export function evaluateKeywordCounts(
+  fileNames: readonly string[],
+  rules: readonly KeywordCountRule[],
+): {
+  results: KeywordCountCheckItem[];
+  missingItems: KeywordCountCheckItem[];
+  excessItems: KeywordCountCheckItem[];
+  hasMissing: boolean;
+  hasExcess: boolean;
+} {
+  const results: KeywordCountCheckItem[] = rules.map(
+    ({ keyword, minCount, maxCount }) => {
+      const matchedFiles = fileNames.filter((fileName) =>
+        fileName.includes(keyword),
+      );
+      const actualCount = matchedFiles.length;
+      const missingCount = Math.max(0, minCount - actualCount);
+      const excessCount =
+        maxCount !== undefined ? Math.max(0, actualCount - maxCount) : 0;
+
+      return {
+        keyword,
+        expectedCount: minCount,
+        actualCount,
+        missingCount,
+        excessCount,
+        fileNames: matchedFiles,
+      };
+    },
+  );
+
+  const missingItems = results.filter((item) => item.missingCount > 0);
+  const excessItems = results.filter((item) => item.excessCount > 0);
+
+  return {
+    results,
+    missingItems,
+    excessItems,
+    hasMissing: missingItems.length > 0,
+    hasExcess: excessItems.length > 0,
+  };
 }

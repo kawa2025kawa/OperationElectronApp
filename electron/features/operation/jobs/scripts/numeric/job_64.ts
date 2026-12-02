@@ -8,17 +8,18 @@ import {
   getNetworkHostPath,
 } from "@electron/features/system/credentialStore";
 import { parseCsvLine } from "@electron/features/operation/jobs/scripts/helpers/csvUtils";
-import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
 import {
   directoryExists,
   getDateKey,
   listFilesInDir,
   readEncodedLines,
   readEncodedText,
-  runJobWithLogger,
 } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
 import { withNetworkBaseDirAuthRetry } from "@electron/features/operation/jobs/scripts/helpers/networkAuthHelper";
-import type { JobResult } from "@shared/types/operation/operationTypes";
+import {
+  ScriptExecutionError,
+  type ScriptOutput,
+} from "@electron/features/operation/runners/scriptRunner";
 
 const CONFIG = {
   host: NETWORK_HOSTS.MDSYUHAI01,
@@ -285,84 +286,67 @@ async function processFile(
   await finalizeTextFile(filePath, context, outputTargets, fileResult);
 }
 
-function createSuccessResult(logger: JobLogger, summary?: string): JobResult {
-  return {
-    success: true,
-    kind: "success",
-    message: logger.complete(summary),
-  };
-}
+export async function runJob64(): Promise<ScriptOutput> {
+  const context = createJobContext(new Date());
+  const lines: string[] = [`対象フォルダ: ${context.targetDir}`];
 
-function createNeedsActionResult(
-  logger: JobLogger,
-  summary: string,
-): JobResult {
-  return {
-    success: true,
-    kind: "needsAction",
-    message: logger.needsAction(summary),
-  };
-}
-
-function createFinalResult(logger: JobLogger, context: JobContext): JobResult {
-  const { pluNg, skuNg, syohinNg, tokusyoNg } = context.result;
-
-  return pluNg || skuNg || syohinNg || tokusyoNg
-    ? createNeedsActionResult(logger, "")
-    : createSuccessResult(logger);
-}
-
-async function executeJob(
-  logger: JobLogger,
-  context: JobContext,
-): Promise<JobResult> {
-  logger.log(`対象フォルダ: ${context.targetDir}`);
-
-  return withNetworkBaseDirAuthRetry(context.baseDir, async () => {
-    if (!(await directoryExists(context.targetDir))) {
-      return createNeedsActionResult(
-        logger,
-        `本日分のDCMMDフォルダが存在しません: ${context.targetDir}`,
-      );
-    }
-
-    const filePaths = await getInputFilePaths(context.targetDir);
-    logger.log(`検出ファイル数: 計 ${filePaths.length} 件`);
-
-    if (filePaths.length === 0) {
-      return createNeedsActionResult(logger, "ファイルがありません");
-    }
-
-    const outputTargets = await createOutputTargets(
-      context.targetDir,
-      context.date,
-    );
-
-    for (const filePath of filePaths) {
-      await processFile(filePath, context, outputTargets);
-    }
-
-    for (const target of outputTargets) {
-      if (!(await fs.pathExists(path.join(context.targetDir, target.fileName)))) {
-        continue;
+  try {
+    return await withNetworkBaseDirAuthRetry(context.baseDir, async () => {
+      if (!(await directoryExists(context.targetDir))) {
+        return {
+          outcome: "needsAction",
+          summary: `本日分のDCMMDフォルダが存在しません: ${context.targetDir}`,
+          sections: [{ lines }],
+        };
       }
 
-      const targetConfig = OUTPUT_TARGET_CONFIG.find(
-        (item) => item.type === target.type,
+      const filePaths = await getInputFilePaths(context.targetDir);
+      lines.push(`検出ファイル数: 計 ${filePaths.length} 件`);
+
+      if (filePaths.length === 0) {
+        return {
+          outcome: "needsAction",
+          summary: "ファイルがありません",
+          sections: [{ lines }],
+        };
+      }
+
+      const outputTargets = await createOutputTargets(
+        context.targetDir,
+        context.date,
       );
 
-      logger.log(
-        `[${targetConfig?.label ?? target.type}] 生成完了: ${target.fileName}`,
-      );
-    }
+      for (const filePath of filePaths) {
+        await processFile(filePath, context, outputTargets);
+      }
 
-    return createFinalResult(logger, context);
-  });
-}
+      for (const target of outputTargets) {
+        if (
+          !(await fs.pathExists(path.join(context.targetDir, target.fileName)))
+        ) {
+          continue;
+        }
 
-export async function runJob64(): Promise<JobResult> {
-  return runJobWithLogger("システムエラーが発生しました", async (logger) => {
-    const context = createJobContext(new Date());
-    return executeJob(logger, context);
-  });
+        const targetConfig = OUTPUT_TARGET_CONFIG.find(
+          (item) => item.type === target.type,
+        );
+
+        lines.push(
+          `[${targetConfig?.label ?? target.type}] 生成完了: ${target.fileName}`,
+        );
+      }
+
+      const { pluNg, skuNg, syohinNg, tokusyoNg } = context.result;
+      const hasNg = pluNg || skuNg || syohinNg || tokusyoNg;
+
+      return {
+        outcome: hasNg ? "needsAction" : "success",
+        ...(hasNg ? { summary: "" } : {}),
+        sections: [{ lines }],
+      };
+    });
+  } catch (error: unknown) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new ScriptExecutionError(detail, [{ lines }]);
+  }
 }

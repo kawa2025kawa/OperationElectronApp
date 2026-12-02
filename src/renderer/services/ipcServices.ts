@@ -2,11 +2,11 @@
 
 import { toast } from "sonner";
 import { toErrorMessage } from "@renderer/utils/rendererUtils";
-import type { GmailDraftFormValues } from "@renderer/features/other/types/gmailDraftUiTypes";
 import type { AuthProfile } from "@shared/types/auth/authTypes";
 import {
   IPC_CHANNELS,
   type GenerateDraftTemplateParams,
+  type GmailDraftFormValues,
   type IpcChannelMap,
   type RdpTarget,
   type StaffScheduleSheetId,

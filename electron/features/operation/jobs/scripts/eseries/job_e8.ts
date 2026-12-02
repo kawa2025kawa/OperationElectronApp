@@ -4,16 +4,15 @@ import {
   NETWORK_HOSTS,
   getNetworkHostPath,
 } from "@electron/features/system/credentialStore";
-import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
 import {
+  buildCheckedFilesSection,
+  buildDateIssuesNeedsActionOutput,
   checkAndArchiveTodayFiles,
   listFilesInDir,
-  logCheckedFiles,
-  logDateIssuesAndNeedsAction,
-  runJobWithLogger,
   type CheckedFileStatus,
 } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
 import { withNetworkAuthRetry } from "@electron/features/operation/jobs/scripts/helpers/networkAuthHelper";
+import type { ScriptOutput } from "@electron/features/operation/runners/scriptRunner";
 
 const TARGET_FILES_E8 = [
   "JCATANAWARI.TXT",
@@ -39,11 +38,45 @@ const CONFIG = {
 /**
  * 棚割関連ファイル（3ファイル）の存在と更新日を確認し、ZIPアーカイブを作成する。
  */
-export async function runJobE8(): Promise<string> {
-  return runJobWithLogger("ファイル処理に失敗しました", async (logger) => {
-    const result = await checkAndArchiveFiles();
-    return writeResultLog(logger, result);
-  });
+export async function runJobE8(): Promise<ScriptOutput> {
+  const result = await checkAndArchiveFiles();
+
+  const sections = [
+    { title: "対象フォルダ", lines: [result.targetDir] },
+    ...buildCheckedFilesSection(result.matchedFiles),
+    ...(result.zipFilePath
+      ? [{ title: "出力先", lines: [result.zipFilePath] }]
+      : []),
+  ];
+
+  if (result.missingFiles.length > 0) {
+    return {
+      outcome: "needsAction",
+      summary: `不足ファイルあり (対象: ${result.missingFiles.join(", ")})`,
+      sections: [
+        ...sections,
+        { title: "不足ファイル", lines: result.missingFiles },
+      ],
+      data: result,
+    };
+  }
+
+  if (result.dateIssueFiles.length > 0) {
+    return {
+      ...buildDateIssuesNeedsActionOutput(sections, result.dateIssueFiles),
+      data: result,
+    };
+  }
+
+  if (!result.zipFilePath) {
+    throw new Error("ZIPアーカイブの作成に失敗しました。");
+  }
+
+  return {
+    outcome: "success",
+    sections,
+    data: result,
+  };
 }
 
 async function checkAndArchiveFiles(): Promise<JobE8ResultData> {
@@ -70,37 +103,4 @@ async function checkAndArchiveFiles(): Promise<JobE8ResultData> {
     ...archived,
     missingFiles,
   };
-}
-
-function writeResultLog(logger: JobLogger, result: JobE8ResultData): string {
-  logger.section("対象フォルダ");
-  logger.log(result.targetDir);
-
-  logCheckedFiles(logger, result.matchedFiles);
-
-  if (result.zipFilePath) {
-    logger.section("出力先");
-    logger.log(result.zipFilePath);
-  }
-
-  if (result.missingFiles.length > 0) {
-    logger.section("不足ファイル");
-    for (const fileName of result.missingFiles) {
-      logger.log(fileName);
-    }
-
-    return logger.needsAction(
-      `不足ファイルあり (対象: ${result.missingFiles.join(", ")})`,
-    );
-  }
-
-  if (result.dateIssueFiles.length > 0) {
-    return logDateIssuesAndNeedsAction(logger, result.dateIssueFiles);
-  }
-
-  if (!result.zipFilePath) {
-    throw logger.fail("ZIPアーカイブの作成に失敗しました。");
-  }
-
-  return logger.complete();
 }

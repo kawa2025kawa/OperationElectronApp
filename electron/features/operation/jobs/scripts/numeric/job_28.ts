@@ -6,10 +6,7 @@ import {
   NETWORK_HOSTS,
   getNetworkHostPath,
 } from "@electron/features/system/credentialStore";
-import {
-  getDateKey,
-  runJobWithLogger,
-} from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
+import { getDateKey } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
 import {
   readCsv,
   groupCsvRowsBy,
@@ -18,7 +15,11 @@ import {
   type ParsedCsv,
 } from "@electron/features/operation/jobs/scripts/helpers/csvUtils";
 import { withNetworkBaseDirAuthRetry } from "@electron/features/operation/jobs/scripts/helpers/networkAuthHelper";
-import type { JobResult } from "@shared/types/operation/operationTypes";
+import {
+  ScriptExecutionError,
+  type ScriptLogSection,
+  type ScriptOutput,
+} from "@electron/features/operation/runners/scriptRunner";
 
 const CONFIG = {
   host: NETWORK_HOSTS.MDSYUHAI01,
@@ -182,39 +183,46 @@ async function writeRequestFiles(
   return createdFiles;
 }
 
-export async function runJob28(): Promise<JobResult> {
-  return runJobWithLogger("システムエラーが発生しました", async (logger) => {
-    const baseDir = getNetworkHostPath(CONFIG.host, ...CONFIG.baseSubPaths);
-    const today = getDateKey();
-    const todayDir = path.join(baseDir, today);
-    const requestDir = path.join(todayDir, CONFIG.directories.request);
-    const ignoreDir = path.join(todayDir, CONFIG.directories.ignore);
-    const completedDir = path.join(todayDir, CONFIG.directories.completed);
+export async function runJob28(): Promise<ScriptOutput> {
+  const baseDir = getNetworkHostPath(CONFIG.host, ...CONFIG.baseSubPaths);
+  const today = getDateKey();
+  const todayDir = path.join(baseDir, today);
+  const requestDir = path.join(todayDir, CONFIG.directories.request);
+  const ignoreDir = path.join(todayDir, CONFIG.directories.ignore);
+  const completedDir = path.join(todayDir, CONFIG.directories.completed);
 
-    logger.log(`対象フォルダ : ${todayDir}`);
+  const headLines: string[] = [`対象フォルダ : ${todayDir}`];
 
-    return withNetworkBaseDirAuthRetry(baseDir, async () => {
+  try {
+    return await withNetworkBaseDirAuthRetry(baseDir, async () => {
       if (!(await fs.pathExists(todayDir))) {
-        logger.log(`当日フォルダが存在しません (${today})`);
         return {
-          success: true,
-          kind: "success",
-          message: logger.complete("処理対象なしで終了"),
+          outcome: "success",
+          summary: "処理対象なしで終了",
+          sections: [
+            { lines: [...headLines, `当日フォルダが存在しません (${today})`] },
+          ],
         };
       }
 
       const files = await findCsvFiles(todayDir);
 
       if (files.length === 0) {
-        logger.log("検出対象の CSV ファイルはありませんでした");
         return {
-          success: true,
-          kind: "success",
-          message: logger.complete("完了 (処理件数: 0)"),
+          outcome: "success",
+          summary: "完了 (処理件数: 0)",
+          sections: [
+            {
+              lines: [
+                ...headLines,
+                "検出対象の CSV ファイルはありませんでした",
+              ],
+            },
+          ],
         };
       }
 
-      logger.log(`対象CSVファイル : ${files.length}件`);
+      headLines.push(`対象CSVファイル : ${files.length}件`);
 
       const requestGroups = new Map<string, RequestGroup>();
       const sourceFiles: SourceFile[] = [];
@@ -251,7 +259,7 @@ export async function runJob28(): Promise<JobResult> {
           unknownCount++;
         }
 
-        logger.log(`ファイル名 : ${path.basename(filePath)}`);
+        headLines.push(`ファイル名 : ${path.basename(filePath)}`);
       }
 
       const createdFiles = await writeRequestFiles(requestDir, requestGroups);
@@ -272,13 +280,20 @@ export async function runJob28(): Promise<JobResult> {
         ignoredCount += Number(!file.hasProblemRows);
       }
 
-      logger.log(`対応不要（移動） : ${ignoredCount}件`);
-      logger.log(`対応要（分割処理・移動完了） : ${completedCount}件`);
+      headLines.push(`対応不要（移動） : ${ignoredCount}件`);
+      headLines.push(`対応要（分割処理・移動完了） : ${completedCount}件`);
 
-      if (createdFiles.length > 0) {
-        logger.section("作成された対応依頼ファイル");
-        createdFiles.forEach((fileName) => logger.log(fileName));
-      }
+      const sections: ScriptLogSection[] = [
+        { lines: headLines },
+        ...(createdFiles.length > 0
+          ? [
+              {
+                title: "作成された対応依頼ファイル",
+                lines: createdFiles,
+              },
+            ]
+          : []),
+      ];
 
       const summaries = [
         ...(createdFiles.length > 0
@@ -291,15 +306,18 @@ export async function runJob28(): Promise<JobResult> {
 
       return summaries.length > 0
         ? {
-            success: true,
-            kind: "needsAction",
-            message: logger.needsAction(summaries.join("、")),
+            outcome: "needsAction",
+            summary: summaries.join("、"),
+            sections,
           }
         : {
-            success: true,
-            kind: "success",
-            message: logger.complete("正常終了"),
+            outcome: "success",
+            summary: "正常終了",
+            sections,
           };
     });
-  });
+  } catch (error: unknown) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new ScriptExecutionError(detail, [{ lines: headLines }]);
+  }
 }

@@ -20,6 +20,27 @@ import type {
   OperationViewItem,
 } from "@shared/types/operation/operationTypes";
 
+interface FileSelectionState {
+  readonly files: ScriptFileItem[];
+  readonly error: string | null;
+}
+
+type ExecutionPhase =
+  | { readonly status: "idle" }
+  | { readonly status: "executing" }
+  | {
+      readonly status: "finished";
+      readonly state: Exclude<ScriptExecutionState, "idle">;
+      readonly result: JobResult;
+    };
+
+const INITIAL_FILE_SELECTION: FileSelectionState = {
+  files: [],
+  error: null,
+};
+
+const INITIAL_EXECUTION_PHASE: ExecutionPhase = { status: "idle" };
+
 export function useScriptModalContent(
   item: OperationViewItem | null | undefined,
   scriptKey: string,
@@ -27,14 +48,12 @@ export function useScriptModalContent(
   const currentMode = useAppStore((state) => state.currentMode);
   const fetchTableData = useAppStore((state) => state.fetchTableData);
 
-  const [selectedFiles, setSelectedFiles] = useState<ScriptFileItem[]>([]);
-  const [validationError, setValidationError] = useState<string | null>(null);
-  const [executionState, setExecutionState] =
-    useState<ScriptExecutionState>("idle");
-  const [executionResult, setExecutionResult] = useState<JobResult | null>(
-    null,
+  const [fileSelection, setFileSelection] = useState<FileSelectionState>(
+    INITIAL_FILE_SELECTION,
   );
-  const [isExecuting, setIsExecuting] = useState(false);
+  const [execution, setExecution] = useState<ExecutionPhase>(
+    INITIAL_EXECUTION_PHASE,
+  );
   const isExecutingRef = useRef(false);
 
   const matchedKey = item?.ScriptKeys?.find(
@@ -47,18 +66,25 @@ export function useScriptModalContent(
   );
 
   const selectionStatus = useMemo(
-    () => fileRule?.getSelectionStatus(selectedFiles),
-    [fileRule, selectedFiles],
+    () => fileRule?.getSelectionStatus(fileSelection.files),
+    [fileRule, fileSelection.files],
   );
 
   const kanriNo = String(item?.kanriNo ?? "");
   const targetName = item?.workName;
 
-  const isFinished = executionState !== "idle";
+  const isExecuting = execution.status === "executing";
+  const isFinished = execution.status === "finished";
+  const executionState: ScriptExecutionState = isFinished
+    ? execution.state
+    : "idle";
+  const executionResult = isFinished ? execution.result : null;
+
   const isDropZoneVisible = !isFinished && isFileSelectionRequired;
   const isFileConditionMet = !isFileSelectionRequired
     ? true
-    : selectedFiles.length > 0 && (selectionStatus?.isReadyToExecute ?? true);
+    : fileSelection.files.length > 0 &&
+      (selectionStatus?.isReadyToExecute ?? true);
 
   const isExecuteDisabled =
     isFinished ||
@@ -68,8 +94,8 @@ export function useScriptModalContent(
     !isFileConditionMet;
 
   const idleMessage = useMemo<InfoBoxMessage | null>(() => {
-    if (validationError) {
-      return { text: validationError, type: "error" };
+    if (fileSelection.error) {
+      return { text: fileSelection.error, type: "error" };
     }
     if (selectionStatus?.message) {
       return selectionStatus.message;
@@ -78,7 +104,7 @@ export function useScriptModalContent(
       return { text: fileRule.initialMessage, type: "info" };
     }
     return null;
-  }, [validationError, selectionStatus?.message, fileRule?.initialMessage]);
+  }, [fileSelection.error, selectionStatus?.message, fileRule?.initialMessage]);
 
   const infoMessage = getScriptInfoMessage(
     executionState,
@@ -93,8 +119,8 @@ export function useScriptModalContent(
       const items = toScriptFileItems(files);
       if (items.length === 0) return;
 
-      setSelectedFiles((current) => {
-        const existingPaths = new Set(current.map((file) => file.path));
+      setFileSelection((current) => {
+        const existingPaths = new Set(current.files.map((file) => file.path));
         const uniqueIncoming = items.filter(
           (file) => !existingPaths.has(file.path),
         );
@@ -104,15 +130,19 @@ export function useScriptModalContent(
         }
 
         if (fileRule) {
-          const error = fileRule.validateIncomingFiles(uniqueIncoming, current);
+          const error = fileRule.validateIncomingFiles(
+            uniqueIncoming,
+            current.files,
+          );
           if (error) {
-            setValidationError(error);
-            return current;
+            return { ...current, error };
           }
         }
 
-        setValidationError(null);
-        return [...current, ...uniqueIncoming];
+        return {
+          files: [...current.files, ...uniqueIncoming],
+          error: null,
+        };
       });
     },
     [fileRule],
@@ -121,10 +151,10 @@ export function useScriptModalContent(
   const handleRemoveFile = useCallback((index: number) => {
     if (isExecutingRef.current) return;
 
-    setValidationError(null);
-    setSelectedFiles((current) =>
-      current.filter((_, currentIndex) => currentIndex !== index),
-    );
+    setFileSelection((current) => ({
+      files: current.files.filter((_, currentIndex) => currentIndex !== index),
+      error: null,
+    }));
   }, []);
 
   const handleOpenArtifact = useCallback((artifactPath: string) => {
@@ -136,11 +166,13 @@ export function useScriptModalContent(
   const handleExecute = useCallback(async () => {
     if (isExecuteDisabled || isExecutingRef.current) return;
 
-    const filePaths = selectedFiles.map(({ path }) => path).filter(Boolean);
+    const filePaths = fileSelection.files
+      .map(({ path }) => path)
+      .filter(Boolean);
     if (isFileSelectionRequired && filePaths.length === 0) return;
 
     isExecutingRef.current = true;
-    setIsExecuting(true);
+    setExecution({ status: "executing" });
 
     try {
       const result = await operationService.executeScriptJob({
@@ -152,24 +184,29 @@ export function useScriptModalContent(
         onSuccess: () => fetchTableData(currentMode, true),
       });
 
-      setExecutionResult(result);
-      setExecutionState(getScriptExecutionState(result));
-      setSelectedFiles([]);
-      setValidationError(null);
-    } catch (error) {
-      setExecutionResult({
-        success: false,
-        kind: "error",
-        message: toErrorMessage(error),
+      const resolvedState = getScriptExecutionState(result);
+      setExecution({
+        status: "finished",
+        state: resolvedState === "idle" ? "completed" : resolvedState,
+        result,
       });
-      setExecutionState("error");
+      setFileSelection(INITIAL_FILE_SELECTION);
+    } catch (error) {
+      setExecution({
+        status: "finished",
+        state: "error",
+        result: {
+          success: false,
+          kind: "error",
+          message: toErrorMessage(error),
+        },
+      });
     } finally {
       isExecutingRef.current = false;
-      setIsExecuting(false);
     }
   }, [
     isExecuteDisabled,
-    selectedFiles,
+    fileSelection.files,
     isFileSelectionRequired,
     kanriNo,
     scriptKey,
@@ -193,7 +230,7 @@ export function useScriptModalContent(
   return {
     state: {
       infoMessage,
-      selectedFiles,
+      selectedFiles: fileSelection.files,
       dropZoneAccept: fileRule?.accept,
       dropZoneLabel: fileRule?.dropLabel,
       executionResult,

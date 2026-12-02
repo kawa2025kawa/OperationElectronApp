@@ -2,7 +2,12 @@
 
 import type { SpreadsheetMasterDataResponse } from "@shared/types/spreadsheet/spreadsheetTypes";
 import {
+  PUBLIC_JUGYOIN_KEYS,
+  PUBLIC_SHOP_KEYS,
+  PUBLIC_STAFF_KEYS,
   SHEETS,
+  SHOP_RESOURCE_KEYS,
+  TANTOU_KEYS,
   type Jugyoin,
   type Kokyuhyo,
   type PublicJugyoin,
@@ -11,128 +16,9 @@ import {
   type SheetId,
   type Shop,
   type ShopResourceKey,
-  type Tantou,
 } from "@shared/types/spreadsheet/spreadsheetTypes";
 import { cleanDashCell } from "@shared/utils/sharedUtils";
 import { getSpreadsheetMasterData } from "./spreadsheetMasterDataManager";
-
-type StaffHiddenKey = "nameKana" | "scheduleLink";
-
-const SHOP_RESOURCE_KEYS = [
-  "tr1ImageUrl",
-  "tr2ImageUrl",
-  "tr3ImageUrl",
-  "tr4ImageUrl",
-  "hubImageUrl",
-  "outletImageUrl",
-  "excelFilePath",
-  "pdfFilePath",
-] as const satisfies readonly ShopResourceKey[];
-
-const ALLOWED_SHOP_KEYS = [
-  "shopCode",
-  "shopName",
-  "shopKana",
-  "openTime",
-  "closeTime",
-  "centerName",
-  "areaName",
-  "phoneNumber",
-  "postalCode",
-  "address",
-  "mobileSales",
-  "storeManagerName",
-  "assistantManagerName1",
-  "assistantManagerName2",
-  "areaManagerName",
-  "deviceCount",
-  "comment",
-  "printerModelB",
-  "printerSerialNumberB",
-  "printerPhoneB",
-  "printerHolidayPhoneB",
-  "printerContractIdB",
-  "printerModelK",
-  "printerSerialNumberK",
-  "printerPhoneK",
-  "printerHolidayPhoneK",
-  "printerContractIdK",
-  "printerModelO",
-  "printerSerialNumberO",
-  "printerPhoneO",
-  "printerHolidayPhoneO",
-  "printerContractIdO",
-  "tr1Name",
-  "tr1Ip",
-  "tr1Model",
-  "tr1LogicalName",
-  "tr1PhysicalName",
-  "tr2Name",
-  "tr2Ip",
-  "tr2Model",
-  "tr2LogicalName",
-  "tr2PhysicalName",
-  "tr3Name",
-  "tr3Ip",
-  "tr3Model",
-  "tr3LogicalName",
-  "tr3PhysicalName",
-  "tr4Name",
-  "tr4Ip",
-  "tr4Model",
-  "tr4LogicalName",
-  "tr4PhysicalName",
-] as const satisfies readonly (keyof Omit<Shop, ShopResourceKey>)[];
-
-const ALLOWED_STAFF_KEYS = [
-  "id",
-  "name",
-  "todayAmStatus",
-  "todayAmDetail",
-  "todayPmStatus",
-  "todayPmDetail",
-  "tomorrowAmStatus",
-  "tomorrowAmDetail",
-  "tomorrowPmStatus",
-  "tomorrowPmDetail",
-  "naisen",
-  "tanshuku",
-  "contactMobile",
-  "position",
-  "email",
-] as const satisfies readonly (keyof Omit<Kokyuhyo, StaffHiddenKey>)[];
-
-const ALLOWED_JUGYOIN_KEYS = [
-  ...ALLOWED_STAFF_KEYS,
-  "bumon",
-] as const satisfies readonly (keyof Omit<
-  Jugyoin,
-  StaffHiddenKey | "bumonKana"
->)[];
-
-const ALLOWED_TANTOU_KEYS = [
-  "id",
-  "todayHayaban",
-  "todayShikai",
-  "todayUketsuke",
-  "todayDenwa",
-  "todayNimotsu",
-  "today2F",
-  "today3F",
-  "todayTensou",
-  "todayAmAttendanceRate",
-  "todayPmAttendanceRate",
-  "tomorrowHayaban",
-  "tomorrowShikai",
-  "tomorrowUketsuke",
-  "tomorrowDenwa",
-  "tomorrowNimotsu",
-  "tomorrow2F",
-  "tomorrow3F",
-  "tomorrowTensou",
-  "tomorrowAmAttendanceRate",
-  "tomorrowPmAttendanceRate",
-] as const satisfies readonly (keyof Tantou)[];
 
 function pickAllowedFields<T extends object, K extends keyof T>(
   source: T,
@@ -154,21 +40,21 @@ function toPublicShop(shop: Shop): PublicShop {
   }
 
   return {
-    ...pickAllowedFields(shop, ALLOWED_SHOP_KEYS),
+    ...pickAllowedFields(shop, PUBLIC_SHOP_KEYS),
     availableResources,
   };
 }
 
 function toPublicKokyuhyo(row: Kokyuhyo): PublicKokyuhyo {
   return {
-    ...pickAllowedFields(row, ALLOWED_STAFF_KEYS),
+    ...pickAllowedFields(row, PUBLIC_STAFF_KEYS),
     hasScheduleLink: Boolean(cleanDashCell(row.scheduleLink)),
   };
 }
 
 function toPublicJugyoin(row: Jugyoin): PublicJugyoin {
   return {
-    ...pickAllowedFields(row, ALLOWED_JUGYOIN_KEYS),
+    ...pickAllowedFields(row, PUBLIC_JUGYOIN_KEYS),
     hasScheduleLink: Boolean(cleanDashCell(row.scheduleLink)),
   };
 }
@@ -181,7 +67,7 @@ export async function getPublicSpreadsheetMasterData(): Promise<SpreadsheetMaste
     kokyuhyos: masterData.kokyuhyos.map(toPublicKokyuhyo),
     jugyoin: masterData.jugyoin.map(toPublicJugyoin),
     kokyuhyoTantous: masterData.kokyuhyoTantous.map((row) =>
-      pickAllowedFields(row, ALLOWED_TANTOU_KEYS),
+      pickAllowedFields(row, TANTOU_KEYS),
     ),
     operations: masterData.operations,
     irregulars: masterData.irregulars,

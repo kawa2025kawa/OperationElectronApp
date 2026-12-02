@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { IPC_CHANNELS } from "@shared/types/electron/ipcTypes";
 import type { ViewMode } from "@shared/types/registry/viewDefinition";
 import {
+  MANUAL_STATUS_DECISION_JOB_IDS,
   WORK_TYPE,
   type ActiveFlags,
   type JobResult,
@@ -42,7 +43,6 @@ interface UpdateJobStatusParams {
   comment?: string;
 }
 
-const MANUAL_DECISION_JOB_IDS = new Set<string>(["ZCM8010"]);
 const inFlightJcJobs = new Set<string>();
 const manualExecutionCounts = new Map<string, number>();
 
@@ -143,7 +143,9 @@ export const operationService = {
     const targetLabel = options?.jobId?.trim() || kanriNo;
     const isManualDecision =
       options?.workType === WORK_TYPE.MANUAL ||
-      Boolean(normalizedJobId && MANUAL_DECISION_JOB_IDS.has(normalizedJobId));
+      Boolean(
+        normalizedJobId && MANUAL_STATUS_DECISION_JOB_IDS.has(normalizedJobId),
+      );
 
     inFlightJcJobs.add(kanriNo);
 

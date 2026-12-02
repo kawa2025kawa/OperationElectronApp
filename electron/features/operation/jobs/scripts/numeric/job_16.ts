@@ -6,13 +6,12 @@ import {
   NETWORK_HOSTS,
   getNetworkHostPath,
 } from "@electron/features/system/credentialStore";
-import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
 import {
   getDateKey,
   listFilesInDir,
-  runJobWithLogger,
 } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
 import { withNetworkAuthRetry } from "@electron/features/operation/jobs/scripts/helpers/networkAuthHelper";
+import type { ScriptOutput } from "@electron/features/operation/runners/scriptRunner";
 
 const CONFIG = {
   host: NETWORK_HOSTS.SYN_TRAN_192_88,
@@ -29,12 +28,29 @@ type JobResultData = {
   targetFile: string | null;
 };
 
-export async function runJob16(): Promise<string> {
-  return runJobWithLogger("ファイル処理に失敗しました", async (logger) => {
-    const result = await findTargetFile();
-    await moveTargetFile(result);
-    return writeResultLog(logger, result);
-  });
+export async function runJob16(): Promise<ScriptOutput> {
+  const result = await findTargetFile();
+  await moveTargetFile(result);
+
+  if (result.targetFile === null) {
+    return {
+      outcome: "success",
+      sections: [{ lines: ["エラーファイルなし"] }],
+      data: result,
+    };
+  }
+
+  return {
+    outcome: "needsAction",
+    summary: "",
+    sections: [
+      {
+        title: "検出ファイル",
+        lines: [result.targetFile, "バイヤーに対応依頼"],
+      },
+    ],
+    data: result,
+  };
 }
 
 function selectDirectoryByTime(now: Date): string {
@@ -86,17 +102,4 @@ async function moveTargetFile(result: JobResultData): Promise<void> {
   });
 
   result.targetFile = destinationPath;
-}
-
-function writeResultLog(logger: JobLogger, result: JobResultData): string {
-  if (result.targetFile === null) {
-    logger.log("エラーファイルなし");
-    return logger.complete();
-  }
-
-  logger.section("検出ファイル");
-  logger.log(result.targetFile);
-  logger.log("バイヤーに対応依頼");
-
-  return logger.needsAction("");
 }

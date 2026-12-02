@@ -14,7 +14,7 @@ interface LinkModalContentProps {
 
 export const LinkModalContent: GlobalModalComponent<LinkModalContentProps> =
   memo(({ link }) => {
-    const linkItems = Array.isArray(link) ? link : [];
+    const linkItems = link ?? [];
 
     const handleOpenUrl = useCallback((url: string) => {
       void operationService

@@ -2,19 +2,17 @@
 
 import path from "node:path";
 import fs from "fs-extra";
-import type { JobResult } from "@shared/types/operation/operationTypes";
 import {
   NETWORK_HOSTS,
   getNetworkHostPath,
 } from "@electron/features/system/credentialStore";
-import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
 import {
   formatDateTime,
   getDateKey,
   listFilesInDir,
-  runJobWithLogger,
 } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
 import { withNetworkAuthRetry } from "@electron/features/operation/jobs/scripts/helpers/networkAuthHelper";
+import type { ScriptOutput } from "@electron/features/operation/runners/scriptRunner";
 
 const CONFIG = {
   host: NETWORK_HOSTS.MDSYUHAI01,
@@ -37,11 +35,42 @@ type JobResultData = {
 /**
  * 事前連携ファイル（Okurikomi_toMD_JIZEN, htsf0060_JIZEN）の存在を確認する。
  */
-export async function runJob80(): Promise<JobResult> {
-  return runJobWithLogger("ファイル確認に失敗しました", async (logger) => {
-    const result = await checkRequiredFiles();
-    return writeResultLog(logger, result);
-  });
+export async function runJob80(): Promise<ScriptOutput> {
+  const result = await checkRequiredFiles();
+
+  const fileLines: string[] = [];
+  for (let index = 0; index < CONFIG.requiredFiles.length; index += 1) {
+    const file = result.files[index];
+
+    if (file) {
+      fileLines.push(`  ${file.fileName}`);
+      fileLines.push(`    更新日時 : ${formatDateTime(file.mtime)}`);
+    } else {
+      fileLines.push(
+        `  [${CONFIG.requiredFiles[index]}] ファイルが見つかりません（配置待ち）`,
+      );
+    }
+  }
+
+  const sections = [
+    { lines: [`対象フォルダ : ${result.targetDir}`] },
+    { title: "検出ファイル", lines: fileLines },
+  ];
+
+  if (result.missing.length > 0) {
+    return {
+      outcome: "running",
+      summary: `ファイル未検出 (対象: ${result.missing.join(", ")})`,
+      sections,
+      data: result,
+    };
+  }
+
+  return {
+    outcome: "success",
+    sections,
+    data: result,
+  };
 }
 
 async function findMatchedFile(
@@ -107,40 +136,4 @@ async function checkRequiredFiles(): Promise<JobResultData> {
       ),
     };
   });
-}
-
-function writeResultLog(logger: JobLogger, result: JobResultData): JobResult {
-  logger.log(`対象フォルダ : ${result.targetDir}`);
-  logger.section("検出ファイル");
-
-  for (let index = 0; index < CONFIG.requiredFiles.length; index += 1) {
-    const file = result.files[index];
-
-    if (file) {
-      logger.log(`  ${file.fileName}`);
-      logger.log(`    更新日時 : ${formatDateTime(file.mtime)}`);
-    } else {
-      logger.log(
-        `  [${CONFIG.requiredFiles[index]}] ファイルが見つかりません（配置待ち）`,
-      );
-    }
-  }
-
-  if (result.missing.length > 0) {
-    return {
-      success: true,
-      kind: "running",
-      message: logger.complete(
-        `ファイル未検出 (対象: ${result.missing.join(", ")})。バックグラウンドで監視中`,
-      ),
-      data: result,
-    };
-  }
-
-  return {
-    success: true,
-    kind: "success",
-    message: logger.complete(),
-    data: result,
-  };
 }

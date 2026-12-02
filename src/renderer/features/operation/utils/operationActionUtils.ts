@@ -29,14 +29,7 @@ interface BuildOperationMenuActionsOptions {
   readonly onRefreshTable?: () => void | Promise<void>;
 }
 
-const FALSY_OR_EMPTY_TOKENS = new Set([
-  "",
-  "-",
-  "true",
-  "false",
-  "1",
-  "0",
-]);
+const NON_TARGET_TOKENS = new Set(["", "-", "true", "false", "1", "0"]);
 
 /** 値が真偽値 true（または文字列 "true" / "1"）であるかを判定 */
 function isTruthyFlag(value: unknown): boolean {
@@ -55,10 +48,35 @@ function isValidValue(value: unknown): boolean {
   return str !== "" && str !== "-";
 }
 
-/** 値が単なるフラグ（true / false）ではなく、固有のターゲット指定文字列かを判定 */
-function isSpecificTarget(value: unknown): value is string {
-  if (typeof value !== "string") return false;
-  return !FALSY_OR_EMPTY_TOKENS.has(value.trim().toLowerCase());
+/** 候補値リストからマニュアル起動ターゲット（固有文字列または管理No）を解決する */
+function resolveManualTarget(
+  candidates: readonly unknown[],
+  fallbackKanriNo: string,
+): string | null {
+  for (const candidate of candidates) {
+    if (typeof candidate === "string") {
+      const normalized = candidate.trim().toLowerCase();
+      if (!NON_TARGET_TOKENS.has(normalized)) {
+        return candidate;
+      }
+    }
+    if (isTruthyFlag(candidate)) {
+      return fallbackKanriNo;
+    }
+  }
+  return null;
+}
+
+/** 手動実行対象（executionTypes に "manual" を含む）かを判定 */
+function isManualRunnable(entry: {
+  readonly key?: string;
+  readonly executionTypes?: readonly string[];
+}): string | null {
+  const key = entry?.key?.trim();
+  if (!key || !entry.executionTypes?.includes("manual")) {
+    return null;
+  }
+  return key;
 }
 
 /** 有効なリンク一覧を取得 */
@@ -76,15 +94,13 @@ function getLinkConfigs(item: OperationViewItem): LinkConfig[] {
 function createManualAction(
   key: "manual" | "autoManual",
   label: string,
-  source: unknown,
+  candidates: readonly unknown[],
   kanriNo: string,
   isAuto: boolean,
 ): OperationActionItem | null {
-  if (!isTruthyFlag(source) && !isSpecificTarget(source)) {
-    return null;
-  }
+  const target = resolveManualTarget(candidates, kanriNo);
+  if (target === null) return null;
 
-  const target = isSpecificTarget(source) ? source : kanriNo;
   return {
     key,
     label,
@@ -95,7 +111,7 @@ function createManualAction(
 }
 
 /**
-- 選択中アイテムの状態に基づき、メニューに表示するアクションボタン一覧を生成する
+ * 選択中アイテムの状態に基づき、メニューに表示するアクションボタン一覧を生成する
  */
 export function buildOperationMenuActions(
   item: OperationViewItem,
@@ -142,18 +158,13 @@ export function buildOperationMenuActions(
 
   // 3. Script / PDF（RDPと重複するキーは除外）
   if (Array.isArray(item.ScriptKeys)) {
+    const isPdfAction = Boolean(item.isPdfUpload);
+
     item.ScriptKeys.forEach((script, index) => {
-      const key = script?.key?.trim();
-      if (
-        !key ||
-        rdpKeys.has(key) ||
-        !script.executionTypes?.includes("manual")
-      ) {
-        return;
-      }
+      const key = isManualRunnable(script);
+      if (!key || rdpKeys.has(key)) return;
 
       const label = script.label?.trim() || key;
-      const isPdfAction = Boolean(item.isPdfUpload);
 
       actions.push({
         key: `script:${index}:${key}`,
@@ -176,8 +187,8 @@ export function buildOperationMenuActions(
   // 4. RDP
   if (Array.isArray(item.RdpKeys)) {
     item.RdpKeys.forEach((rdp, index) => {
-      const key = rdp?.key?.trim();
-      if (!key || !rdp.executionTypes?.includes("manual")) return;
+      const key = isManualRunnable(rdp);
+      if (!key) return;
 
       actions.push({
         key: `rdp:${index}:${key}`,
@@ -203,7 +214,7 @@ export function buildOperationMenuActions(
   const manualAction = createManualAction(
     "manual",
     "Manual",
-    item.manualUrl ?? rawItem.ManualUrl ?? rawItem.isManual ?? rawItem.manual,
+    [item.manualUrl, rawItem.ManualUrl, rawItem.isManual, rawItem.manual],
     kanriNo,
     false,
   );
@@ -212,10 +223,12 @@ export function buildOperationMenuActions(
   const autoManualAction = createManualAction(
     "autoManual",
     "Auto Manual",
-    item.autoManualUrl ??
-      rawItem.AutoManualUrl ??
-      rawItem.isAutoManual ??
+    [
+      item.autoManualUrl,
+      rawItem.AutoManualUrl,
+      rawItem.isAutoManual,
       rawItem.autoManual,
+    ],
     kanriNo,
     true,
   );

@@ -4,16 +4,15 @@ import {
   NETWORK_HOSTS,
   getNetworkHostPath,
 } from "@electron/features/system/credentialStore";
-import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
 import {
+  buildCheckedFilesSection,
+  buildDateIssuesNeedsActionOutput,
   checkAndArchiveTodayFiles,
   listFilesInDir,
-  logCheckedFiles,
-  logDateIssuesAndNeedsAction,
-  runJobWithLogger,
   type CheckedFileStatus,
 } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
 import { withNetworkAuthRetry } from "@electron/features/operation/jobs/scripts/helpers/networkAuthHelper";
+import type { ScriptOutput } from "@electron/features/operation/runners/scriptRunner";
 
 interface JobE9ResultData {
   targetDir: string;
@@ -34,11 +33,50 @@ const CONFIG = {
 /**
  * POP関連ファイル（FPOPHAT*.TXT 16件）の存在と更新日を確認し、ZIPアーカイブを作成する。
  */
-export async function runJobE9(): Promise<string> {
-  return runJobWithLogger("ファイル処理に失敗しました", async (logger) => {
-    const result = await checkAndArchiveFiles();
-    return writeResultLog(logger, result);
-  });
+export async function runJobE9(): Promise<ScriptOutput> {
+  const result = await checkAndArchiveFiles();
+
+  const sections = [
+    { title: "対象フォルダ", lines: [result.targetDir] },
+    ...buildCheckedFilesSection(result.matchedFiles),
+    ...(result.zipFilePath
+      ? [{ title: "出力先", lines: [result.zipFilePath] }]
+      : []),
+  ];
+
+  if (result.matchedFiles.length !== CONFIG.expectedFileCount) {
+    return {
+      outcome: "needsAction",
+      summary: `検出ファイル数が不正です (検出: ${result.matchedFiles.length}件 / 想定: ${CONFIG.expectedFileCount}件)`,
+      sections: [
+        ...sections,
+        {
+          title: "件数不整合",
+          lines: [
+            `検出数: ${result.matchedFiles.length}件 / 想定件数: ${CONFIG.expectedFileCount}件`,
+          ],
+        },
+      ],
+      data: result,
+    };
+  }
+
+  if (result.dateIssueFiles.length > 0) {
+    return {
+      ...buildDateIssuesNeedsActionOutput(sections, result.dateIssueFiles),
+      data: result,
+    };
+  }
+
+  if (!result.zipFilePath) {
+    throw new Error("ZIPアーカイブの作成に失敗しました。");
+  }
+
+  return {
+    outcome: "success",
+    sections,
+    data: result,
+  };
 }
 
 async function checkAndArchiveFiles(): Promise<JobE9ResultData> {
@@ -66,37 +104,4 @@ async function checkAndArchiveFiles(): Promise<JobE9ResultData> {
     targetDir,
     ...archived,
   };
-}
-
-function writeResultLog(logger: JobLogger, result: JobE9ResultData): string {
-  logger.section("対象フォルダ");
-  logger.log(result.targetDir);
-
-  logCheckedFiles(logger, result.matchedFiles);
-
-  if (result.zipFilePath) {
-    logger.section("出力先");
-    logger.log(result.zipFilePath);
-  }
-
-  if (result.matchedFiles.length !== CONFIG.expectedFileCount) {
-    logger.section("件数不整合");
-    logger.log(
-      `検出数: ${result.matchedFiles.length}件 / 想定件数: ${CONFIG.expectedFileCount}件`,
-    );
-
-    return logger.needsAction(
-      `検出ファイル数が不正です (検出: ${result.matchedFiles.length}件 / 想定: ${CONFIG.expectedFileCount}件)`,
-    );
-  }
-
-  if (result.dateIssueFiles.length > 0) {
-    return logDateIssuesAndNeedsAction(logger, result.dateIssueFiles);
-  }
-
-  if (!result.zipFilePath) {
-    throw logger.fail("ZIPアーカイブの作成に失敗しました。");
-  }
-
-  return logger.complete();
 }

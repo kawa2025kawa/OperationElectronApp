@@ -16,16 +16,24 @@ interface GiftMessage {
   type: "info" | "success" | "error" | "warning";
 }
 
+interface GiftMdState {
+  readonly file: ResolvedFileItem | null;
+  readonly message: GiftMessage;
+}
+
 const DEFAULT_INFO_MESSAGE: GiftMessage = {
   text: "処理対象のギフトデータファイル (.txt, .DAT) をドラッグ＆ドロップしてください。",
   type: "info",
 };
 
+const INITIAL_GIFT_MD_STATE: GiftMdState = {
+  file: null,
+  message: DEFAULT_INFO_MESSAGE,
+};
+
 export const GiftMdModalContent: GlobalModalComponent = memo(() => {
-  const [giftFile, setGiftFile] = useState<ResolvedFileItem | null>(null);
+  const [state, setState] = useState<GiftMdState>(INITIAL_GIFT_MD_STATE);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [infoMessage, setInfoMessage] =
-    useState<GiftMessage>(DEFAULT_INFO_MESSAGE);
   const isProcessingRef = useRef(false);
 
   const setGiftMdFileFromRaw = useCallback((rawFiles: File[]) => {
@@ -34,63 +42,73 @@ export const GiftMdModalContent: GlobalModalComponent = memo(() => {
     const resolved = toResolvedFileItem(rawFiles[0], true);
     if (!resolved) return;
 
-    setGiftFile(resolved);
-    setInfoMessage({
-      text: `選択中のファイル: ${resolved.name}`,
-      type: "info",
+    setState({
+      file: resolved,
+      message: {
+        text: `選択中のファイル: ${resolved.name}`,
+        type: "info",
+      },
     });
   }, []);
 
   const handleRemoveFile = useCallback(() => {
     if (isProcessingRef.current) return;
-    setGiftFile(null);
-    setInfoMessage(DEFAULT_INFO_MESSAGE);
+    setState(INITIAL_GIFT_MD_STATE);
   }, []);
 
   const handleExecute = useCallback(async () => {
-    if (!giftFile || isProcessingRef.current) return;
+    const targetFile = state.file;
+    if (!targetFile || isProcessingRef.current) return;
 
     isProcessingRef.current = true;
     setIsProcessing(true);
-    setInfoMessage({
-      text: "ギフトデータの処理を実行しています...",
-      type: "info",
-    });
+    setState((current) => ({
+      ...current,
+      message: {
+        text: "ギフトデータの処理を実行しています...",
+        type: "info",
+      },
+    }));
 
     try {
-      const message = await otherIpcService.processGiftMd(giftFile.path);
-      setGiftFile(null);
-      setInfoMessage({
-        text: message || "ギフトデータの処理が正常に完了しました。",
-        type: "success",
+      const message = await otherIpcService.processGiftMd(targetFile.path);
+      setState({
+        file: null,
+        message: {
+          text: message || "ギフトデータの処理が正常に完了しました。",
+          type: "success",
+        },
       });
     } catch (error) {
       console.error("[GiftMdModalContent] Process error:", error);
-      setInfoMessage({
-        text: toErrorMessage(
-          error,
-          "ギフトデータの処理中にエラーが発生しました。",
-        ),
-        type: "error",
-      });
+      setState((current) => ({
+        ...current,
+        message: {
+          text: toErrorMessage(
+            error,
+            "ギフトデータの処理中にエラーが発生しました。",
+          ),
+          type: "error",
+        },
+      }));
     } finally {
       isProcessingRef.current = false;
       setIsProcessing(false);
     }
-  }, [giftFile]);
+  }, [state.file]);
 
   useModalFooterSync({
-    message: infoMessage,
+    message: state.message,
     isProcessing,
     isCancelDisabled: isProcessing,
     executeLabel: isProcessing ? "実行中..." : "実行",
-    isExecuteDisabled: !giftFile || isProcessing,
+    isExecuteDisabled: !state.file || isProcessing,
     onExecute: handleExecute,
   });
 
   return (
     <FileDropZone
-      files={giftFile ? [giftFile] : []}
+      files={state.file ? [state.file] : []}
       accept=".txt,.DAT,text/plain"
       label="ギフトデータファイルをドラッグ＆ドロップ または クリックして選択"
       disabled={isProcessing}

@@ -23,14 +23,16 @@ import type {
   StatusSyncPreviewResult,
 } from "@shared/types/electron/ipcTypes";
 import {
+  ACTIVE_FLAG_KEYS,
+  DEFAULT_ACTIVE_FLAGS,
   JOB_STATUS_VALUES,
   type ActiveFlags,
   type JobStatus,
   type OperationStatusState,
 } from "@shared/types/operation/operationTypes";
 import { SHEETS } from "@shared/types/spreadsheet/spreadsheetTypes";
+import { JAPAN_DATE_TIME_FORMAT } from "@shared/utils/sharedUtils";
 import {
-  DEFAULT_ACTIVE_FLAGS,
   getActiveFlags,
   notifyStatusUpdated,
   statusState,
@@ -39,7 +41,7 @@ import { recalculateAllStatuses } from "./statusUpdater";
 
 const STATUS_SYNC_SHEET_CONFIG = {
   ...SHEETS.STATUS_SYNC,
-  dateTimeFormat: "yyyy/MM/dd HH:mm:ss",
+  dateTimeFormat: JAPAN_DATE_TIME_FORMAT,
 } as const;
 
 const COLUMN_LAYOUT = {
@@ -60,9 +62,7 @@ const STATUS_HEADER_ROW = [
 const META_HEADER_ROW = [
   "operatorName",
   "handoverNote",
-  "is1CActive",
-  "is2CActive",
-  "is3CActive",
+  ...ACTIVE_FLAG_KEYS,
 ] as const;
 
 function isValidJobStatus(value: string): value is JobStatus {
@@ -91,14 +91,17 @@ function parseMetadataFromRows(dataRows: string[][]): StatusSyncMetadata | null 
     return null;
   }
 
+  const activeFlags = Object.fromEntries(
+    ACTIVE_FLAG_KEYS.map((key, idx) => [
+      key,
+      parseBooleanCell(metaCells[idx + 2]),
+    ]),
+  ) as ActiveFlags;
+
   return {
     operatorName: (metaCells[0] ?? "").trim(),
     handoverNote: metaCells[1] ?? "",
-    activeFlags: {
-      is1CActive: parseBooleanCell(metaCells[2]),
-      is2CActive: parseBooleanCell(metaCells[3]),
-      is3CActive: parseBooleanCell(metaCells[4]),
-    },
+    activeFlags,
     savedAt: savedAtFromColumnF,
     revision: 0,
   };
@@ -135,9 +138,9 @@ function buildSavePayloadRows(
   const metaValues: string[] = [
     metadata.operatorName,
     metadata.handoverNote,
-    metadata.activeFlags.is1CActive ? "TRUE" : "FALSE",
-    metadata.activeFlags.is2CActive ? "TRUE" : "FALSE",
-    metadata.activeFlags.is3CActive ? "TRUE" : "FALSE",
+    ...ACTIVE_FLAG_KEYS.map((key) =>
+      metadata.activeFlags[key] ? "TRUE" : "FALSE",
+    ),
   ];
 
   const statusEntries = [...statuses.entries()];

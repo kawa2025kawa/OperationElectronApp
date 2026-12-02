@@ -3,21 +3,14 @@
 import path from "node:path";
 import fs from "fs-extra";
 import { fetchSheet } from "@electron/features/masterData/infrastructure/spreadsheetClient";
-import { SHEETS } from "@shared/types/spreadsheet/spreadsheetTypes";
+import {
+  SHEETS,
+  type CredentialRow,
+} from "@shared/types/spreadsheet/spreadsheetTypes";
 import { cleanDashCell } from "@shared/utils/sharedUtils";
 import { resolveResourcePath } from "./systemService";
 
-export type CredentialRow = Record<
-  | "key"
-  | "category"
-  | "hostOrUrl"
-  | "port"
-  | "username"
-  | "password"
-  | "apiKey"
-  | "note",
-  string
->;
+export type { CredentialRow };
 
 export const NETWORK_HOSTS = {
   MDSYUHAI01: "172.25.101.51",
@@ -125,7 +118,7 @@ function addHostVariants(target: Set<string>, rawHost: string): void {
 }
 
 /**
- * スプレッドシートから取得した Credentials 行を Main プロセスのメモリキャッシュへ格納する。
+- スプレッドシートから取得した Credentials 行を Main プロセスのメモリキャッシュへ格納する。
  */
 export function setSpreadsheetCredentials(
   rows: readonly CredentialRow[],
@@ -185,7 +178,7 @@ export function clearSpreadsheetCredentialsCache(): void {
 }
 
 /**
- * まだスプレッドシートの Credentials シートが未ロードの場合、オンデマンドで取得する。
+- まだスプレッドシートの Credentials シートが未ロードの場合、オンデマンドで取得する。
  */
 export async function ensureSpreadsheetCredentialsLoaded(): Promise<void> {
   if (isSheetCredentialsLoaded) {
@@ -275,7 +268,7 @@ function loadFallbackNetworkCredentials(): Map<string, NetworkCredential> {
 }
 
 /**
- * 登録済みの全ネットワークホスト名（定数 + Credentialsシート + フォールバック）を小文字Setで返す。
+- 登録済みの全ネットワークホスト名（定数 + Credentialsシート + フォールバック）を小文字Setで返す。
  */
 export function getAllowedNetworkHosts(): Set<string> {
   const hosts = new Set<string>();
@@ -297,7 +290,7 @@ export function getAllowedNetworkHosts(): Set<string> {
 }
 
 /**
- * Credentials シートの service カテゴリから任意キーの hostOrUrl を取得する（未設定時は fallback を返す）。
+- Credentials シートの service カテゴリから任意キーの hostOrUrl を取得する（未設定時は fallback を返す）。
  */
 export function getOptionalServiceUrl(key: string, fallback: string): string {
   const fromSheet = sheetServiceMap.get(key)?.hostOrUrl;
@@ -320,7 +313,7 @@ export function getNetworkCredential(host: string): NetworkCredential | null {
 }
 
 /**
- * ネットワーク共有のUNCパス（例: \\172.25.101.51\IF\EOB棚割\SND）を組み立てる。
+- ネットワーク共有のUNCパス（例: \\172.25.101.51\IF\EOB棚割\SND）を組み立てる。
  */
 export function getNetworkHostPath(
   hostOrAlias: string,

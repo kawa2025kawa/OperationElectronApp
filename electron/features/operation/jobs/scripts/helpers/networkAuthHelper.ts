@@ -21,6 +21,14 @@ export interface NetworkAuthError extends Error {
   authDetail?: string;
 }
 
+interface ShareConnectResult {
+  connected: boolean;
+  detail?: string;
+}
+
+/** 同一共有ルートに対する同時認証実行を統合する Singleflight マップ */
+const inFlightShareAuth = new Map<string, Promise<ShareConnectResult>>();
+
 function parseUncTarget(
   targetPath: string,
 ): { host: string; shareRoot: string } | null {
@@ -83,30 +91,22 @@ async function runNetCommand(args: string[]): Promise<void> {
   });
 }
 
-async function ensureNetworkShareConnected(
-  targetPath: string,
-): Promise<{ connected: boolean; detail?: string }> {
-  if (process.platform !== "win32") {
-    return { connected: false, detail: "Windows環境以外のため自動認証対象外" };
-  }
-
-  const unc = parseUncTarget(targetPath);
-  if (!unc) {
-    return { connected: false, detail: `UNCパス形式不正: ${targetPath}` };
-  }
-
+async function connectShareInternal(
+  host: string,
+  shareRoot: string,
+): Promise<ShareConnectResult> {
   await ensureSpreadsheetCredentialsLoaded();
 
-  const credential = getNetworkCredential(unc.host);
+  const credential = getNetworkCredential(host);
   if (!credential) {
-    const detail = `Credentialsシートにホスト [${unc.host}] の資格情報が未登録`;
+    const detail = `Credentialsシートにホスト [${host}] の資格情報が未登録`;
     console.warn(`[networkAuthHelper] ${detail}`);
     return { connected: false, detail };
   }
 
   const connectArgs = [
     "use",
-    unc.shareRoot,
+    shareRoot,
     `/user:${credential.username}`,
     credential.password,
     "/persistent:no",
@@ -120,7 +120,7 @@ async function ensureNetworkShareConnected(
 
     if (execDetail.includes("1219")) {
       try {
-        await runNetCommand(["use", unc.shareRoot, "/delete", "/y"]);
+        await runNetCommand(["use", shareRoot, "/delete", "/y"]);
         await runNetCommand(connectArgs);
         return { connected: true };
       } catch (retryError: unknown) {
@@ -134,6 +134,34 @@ async function ensureNetworkShareConnected(
     console.warn(`[networkAuthHelper] ${detail}`);
     return { connected: false, detail };
   }
+}
+
+async function ensureNetworkShareConnected(
+  targetPath: string,
+): Promise<ShareConnectResult> {
+  if (process.platform !== "win32") {
+    return { connected: false, detail: "Windows環境以外のため自動認証対象外" };
+  }
+
+  const unc = parseUncTarget(targetPath);
+  if (!unc) {
+    return { connected: false, detail: `UNCパス形式不正: ${targetPath}` };
+  }
+
+  const shareKey = unc.shareRoot.toLowerCase();
+  const existing = inFlightShareAuth.get(shareKey);
+  if (existing) {
+    return existing;
+  }
+
+  const authPromise = connectShareInternal(unc.host, unc.shareRoot).finally(
+    () => {
+      inFlightShareAuth.delete(shareKey);
+    },
+  );
+  inFlightShareAuth.set(shareKey, authPromise);
+
+  return authPromise;
 }
 
 export async function withNetworkAuthRetry<T>(

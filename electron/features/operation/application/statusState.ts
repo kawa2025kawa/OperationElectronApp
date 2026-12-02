@@ -2,12 +2,13 @@
 
 import { BrowserWindow } from "electron";
 import { IPC_CHANNELS } from "@shared/types/electron/ipcTypes";
-import type {
-  ActiveFlags,
-  IrregularMaster,
-  OperationMaster,
-  OperationStatusNotification,
-  OperationStatusState,
+import {
+  DEFAULT_ACTIVE_FLAGS,
+  type ActiveFlags,
+  type IrregularMaster,
+  type OperationMaster,
+  type OperationStatusNotification,
+  type OperationStatusState,
 } from "@shared/types/operation/operationTypes";
 import { normalizeKanriNo } from "@electron/features/operation/domain/operationRules";
 import type {
@@ -20,11 +21,7 @@ import {
 } from "@electron/features/operation/infrastructure/operationStorage";
 import { DependencyPropagator } from "./dependencyPropagator";
 
-export const DEFAULT_ACTIVE_FLAGS: ActiveFlags = {
-  is1CActive: false,
-  is2CActive: false,
-  is3CActive: false,
-};
+export { DEFAULT_ACTIVE_FLAGS };
 
 export type StatusTarget =
   | (OperationMaster & { targetType: "operation" })

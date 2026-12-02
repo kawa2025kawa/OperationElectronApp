@@ -1,6 +1,6 @@
-﻿// src/renderer/features/operation/components/operationActionMenu/useOperationActionMenu.ts
+// src/renderer/features/operation/components/operationActionMenu/useOperationActionMenu.ts
 
-import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useMemo } from "react";
 
 import {
   buildOperationMenuActions,
@@ -34,30 +34,19 @@ export function useOperationActionMenu(item?: OperationViewItem) {
 
   const isMenuEnabled = Boolean(item && actions.length > 0);
 
-  const itemRef = useRef(item);
-  const actionsRef = useRef(actions);
+  const handleActionSelect = useCallback(
+    (key: string) => {
+      if (!item) return;
 
-  useLayoutEffect(() => {
-    itemRef.current = item;
-    actionsRef.current = actions;
-  }, [item, actions]);
+      const targetAction = actions.find((candidate) => candidate.key === key);
+      if (!targetAction) return;
 
-  const handleActionSelect = useCallback((key: string) => {
-    requestAnimationFrame(() => {
-      const currentItem = itemRef.current;
-      if (!currentItem) {
-        return;
-      }
-
-      const targetAction = actionsRef.current.find(
-        (candidate) => candidate.key === key,
-      );
-
-      if (targetAction) {
-        void targetAction.execute(currentItem);
-      }
-    });
-  }, []);
+      requestAnimationFrame(() => {
+        void targetAction.execute(item);
+      });
+    },
+    [item, actions],
+  );
 
   return {
     actions,

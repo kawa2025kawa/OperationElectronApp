@@ -42,17 +42,6 @@ export class JobLogger {
   }
 
   /**
-   * バックグラウンド再試行中であることを記録する。
-   */
-  public retrying(summary: string): string {
-    this.lines.push(
-      `▶ [${format(new Date(), "MM/dd HH:mm:ss")}] 再試行中 : ${summary}`,
-    );
-
-    return this.lines.join("\n");
-  }
-
-  /**
    * システムエラーを記録し、例外を生成する。
    */
   public fail(errorMessage: string): Error {

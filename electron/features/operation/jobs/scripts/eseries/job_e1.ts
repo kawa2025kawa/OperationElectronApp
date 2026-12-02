@@ -8,9 +8,9 @@ import {
 import {
   checkFileUpdatedToday,
   listFilesInDir,
-  runJobWithLogger,
 } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
 import { withNetworkAuthRetry } from "@electron/features/operation/jobs/scripts/helpers/networkAuthHelper";
+import type { ScriptOutput } from "@electron/features/operation/runners/scriptRunner";
 
 const CONFIG = {
   host: NETWORK_HOSTS.MDSYUHAI01,
@@ -21,24 +21,20 @@ const CONFIG = {
 /**
  * 当日分の EOB棚割ファイルを受信しているか確認する。
  */
-export async function runJobE1(): Promise<string> {
-  return runJobWithLogger("ファイル処理に失敗しました", async (logger) => {
-    const targetDir = getNetworkHostPath(CONFIG.host, ...CONFIG.subPaths);
-    const isReceivedToday = await checkReceivedToday(targetDir);
+export async function runJobE1(): Promise<ScriptOutput> {
+  const targetDir = getNetworkHostPath(CONFIG.host, ...CONFIG.subPaths);
+  const isReceivedToday = await checkReceivedToday(targetDir);
 
-    logger.section("対象フォルダ");
-    logger.log(targetDir);
-
-    if (!isReceivedToday) {
-      logger.section("未検出ファイル");
-      logger.log(CONFIG.keyword);
-      return logger.needsAction();
-    }
-
-    logger.section("検出ファイル");
-    logger.log(CONFIG.keyword);
-    return logger.complete();
-  });
+  return {
+    outcome: isReceivedToday ? "success" : "needsAction",
+    sections: [
+      { title: "対象フォルダ", lines: [targetDir] },
+      {
+        title: isReceivedToday ? "検出ファイル" : "未検出ファイル",
+        lines: [CONFIG.keyword],
+      },
+    ],
+  };
 }
 
 async function checkReceivedToday(targetDir: string): Promise<boolean> {

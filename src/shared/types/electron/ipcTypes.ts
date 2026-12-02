@@ -23,9 +23,16 @@ import type {
 export type { RdpTarget };
 
 /**
-- Gmail 下書き関連型定義
+- Gmail 下書き関連型定義・定数
  */
-export type EmailTemplateKey = "E8" | "E9" | "E10" | "E88";
+export const EMAIL_TEMPLATE_OPTIONS = [
+  { key: "E8", label: "シェルフラベル発注" },
+  { key: "E9", label: "各種ポップラベル発注" },
+  { key: "E10", label: "TV売上集計&メール" },
+  { key: "E88", label: "新店シェルフラベル発注" },
+] as const;
+
+export type EmailTemplateKey = (typeof EMAIL_TEMPLATE_OPTIONS)[number]["key"];
 
 export interface GmailDraft {
   to: string;

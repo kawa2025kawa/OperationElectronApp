@@ -21,6 +21,8 @@ export const OPERATION_FIELD_LABELS = {
   jobId: "ジョブID",
   status: "状態",
   cycle: "サイクル",
+  cycle1: "サイクル1",
+  cycle2: "サイクル2",
   startTime: "開始時刻",
   endTime: "終了時刻",
   comment: "備考",
@@ -117,7 +119,9 @@ export function matchesSummaryStatusFilter(
   if (!isJobStatus(filterValue)) {
     return rowStatus === filterValue;
   }
-  return rowStatus !== undefined && normalizeDisplayStatus(rowStatus) === filterValue;
+  return (
+    rowStatus !== undefined && normalizeDisplayStatus(rowStatus) === filterValue
+  );
 }
 
 export function getOperationWorkName(
@@ -143,33 +147,34 @@ export function toDisplayValue(value: unknown): string {
   return String(value);
 }
 
+function resolveInfoRowValue(
+  field: InfoRowField,
+  item: OperationViewItem | undefined,
+  status: JobStatus | undefined,
+): string {
+  if (!item) return "";
+  if (field === "status" && status !== undefined) {
+    return toDisplayValue(status);
+  }
+
+  const key = field === "scheduleTime" ? "scheduledTime" : field;
+  if (!Object.hasOwn(item, key)) {
+    return EMPTY_VALUE_FALLBACK;
+  }
+
+  const rawValue = (item as unknown as Record<string, unknown>)[key];
+  return field === "workName"
+    ? getOperationWorkName(rawValue, item.kanriNo)
+    : toDisplayValue(rawValue);
+}
+
 export function createInfoRows(
   mode: ViewMode,
   item: OperationViewItem | undefined,
   status: JobStatus | undefined,
 ): InfoRowData[] {
-  return OPERATION_INFO_ROW_DEFINITIONS[mode].map((definition) => {
-    if (!item) {
-      return { ...definition, value: "" };
-    }
-
-    if (definition.field === "status" && status !== undefined) {
-      return { ...definition, value: toDisplayValue(status) };
-    }
-
-    const key =
-      definition.field === "scheduleTime" ? "scheduledTime" : definition.field;
-
-    if (!Object.hasOwn(item, key)) {
-      return { ...definition, value: EMPTY_VALUE_FALLBACK };
-    }
-
-    const rawValue = (item as unknown as Record<string, unknown>)[key];
-    const displayValue =
-      definition.field === "workName"
-        ? getOperationWorkName(rawValue, item.kanriNo)
-        : toDisplayValue(rawValue);
-
-    return { ...definition, value: displayValue };
-  });
+  return OPERATION_INFO_ROW_DEFINITIONS[mode].map((definition) => ({
+    ...definition,
+    value: resolveInfoRowValue(definition.field, item, status),
+  }));
 }

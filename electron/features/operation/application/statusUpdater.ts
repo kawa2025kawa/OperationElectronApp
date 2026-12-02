@@ -129,21 +129,21 @@ export function updateStatus(
   statusOrOptions?: JobStatus | ApplyStatusOptions,
   options?: ApplyStatusOptions & { comment?: string },
 ): boolean {
-  if (typeof inputOrKanriNo === "string") {
-    return applyStatus(
-      {
-        kanriNo: inputOrKanriNo,
-        status: statusOrOptions as JobStatus,
-        comment: options?.comment,
-      },
-      options,
-    );
-  }
+  const update: OperationStatusState =
+    typeof inputOrKanriNo === "string"
+      ? {
+          kanriNo: inputOrKanriNo,
+          status: statusOrOptions as JobStatus,
+          comment: options?.comment,
+        }
+      : inputOrKanriNo;
 
-  return applyStatus(
-    inputOrKanriNo,
-    statusOrOptions as ApplyStatusOptions | undefined,
-  );
+  const applyOptions =
+    typeof inputOrKanriNo === "string"
+      ? options
+      : (statusOrOptions as ApplyStatusOptions | undefined);
+
+  return applyStatus(update, applyOptions);
 }
 
 export function updateManualStatus(

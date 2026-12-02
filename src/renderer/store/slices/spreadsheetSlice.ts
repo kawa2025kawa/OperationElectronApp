@@ -27,6 +27,16 @@ const SHEET_IDS = Object.values(SHEETS).map(
   ({ sheetName }) => sheetName,
 ) as SheetId[];
 
+const MASTER_DATA_SHEET_BINDINGS = [
+  { sheetId: SHEETS.STORE.sheetName, key: "stores" },
+  { sheetId: SHEETS.KOKYUHYO.sheetName, key: "kokyuhyos" },
+  { sheetId: SHEETS.JUGYOIN.sheetName, key: "jugyoin" },
+  { sheetId: SHEETS.KOKYUHYO_TANTOU.sheetName, key: "kokyuhyoTantous" },
+] as const satisfies readonly {
+  sheetId: SheetId;
+  key: keyof SpreadsheetMasterDataResponse;
+}[];
+
 function createSheetState<T>(value: T): Record<SheetId, T> {
   return Object.fromEntries(
     SHEET_IDS.map((sheetId) => [sheetId, value]),
@@ -70,26 +80,14 @@ export const createSpreadSheetSlice: StateCreator<
       state.sheetErrors = { ...errors };
       state.dailyUpdateStatus = masterData.dailyUpdateStatus;
 
-      state.sheetData[SHEETS.STORE.sheetName] = resolveSheetEntry(
-        SHEETS.STORE.sheetName,
-        masterData.stores,
-        errors,
-      );
-      state.sheetData[SHEETS.KOKYUHYO.sheetName] = resolveSheetEntry(
-        SHEETS.KOKYUHYO.sheetName,
-        masterData.kokyuhyos,
-        errors,
-      );
-      state.sheetData[SHEETS.JUGYOIN.sheetName] = resolveSheetEntry(
-        SHEETS.JUGYOIN.sheetName,
-        masterData.jugyoin,
-        errors,
-      );
-      state.sheetData[SHEETS.KOKYUHYO_TANTOU.sheetName] = resolveSheetEntry(
-        SHEETS.KOKYUHYO_TANTOU.sheetName,
-        masterData.kokyuhyoTantous,
-        errors,
-      );
+      for (const { sheetId, key } of MASTER_DATA_SHEET_BINDINGS) {
+        (state.sheetData as Record<SheetId, unknown>)[sheetId] =
+          resolveSheetEntry(
+            sheetId,
+            masterData[key] as SheetData<typeof sheetId>,
+            errors,
+          );
+      }
     });
   };
 

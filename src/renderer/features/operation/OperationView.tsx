@@ -6,10 +6,7 @@ import { useShallow } from "zustand/shallow";
 import { OperationTable } from "@renderer/features/operation/components/table/OperationTable";
 import { VIEW_MODES, type ViewMode } from "@renderer/registry/appRegistry";
 import { useAppStore } from "@renderer/store";
-import {
-  selectMergedOperationAndTodayRows,
-  selectRowsForMode,
-} from "@renderer/store/slices/operationStatusSlice";
+import { selectActiveOperationRows } from "@renderer/store/slices/operationStatusSlice";
 import { JOB_STATUS } from "@shared/types/operation/operationTypes";
 
 import { OperationActionMenu } from "./components/operationActionMenu/OperationActionMenu";
@@ -41,27 +38,21 @@ export const OperationView = memo(function OperationView() {
 
   const [, startTransition] = useTransition();
 
-  const isSummaryFilterActive =
-    summaryStatusFilter !== null;
+  const isSummaryFilterActive = summaryStatusFilter !== null;
 
   const rows = useMemo(
     () =>
-      isSummaryFilterActive
-        ? selectMergedOperationAndTodayRows({
-            tableRows,
-            tableRowsMode,
-            tableRowsByMode,
-          })
-        : selectRowsForMode(
-            { tableRows, tableRowsMode, tableRowsByMode },
-            currentMode,
-          ),
+      selectActiveOperationRows(
+        { tableRows, tableRowsMode, tableRowsByMode },
+        currentMode,
+        isSummaryFilterActive,
+      ),
     [
-      isSummaryFilterActive,
       tableRows,
       tableRowsMode,
       tableRowsByMode,
       currentMode,
+      isSummaryFilterActive,
     ],
   );
 

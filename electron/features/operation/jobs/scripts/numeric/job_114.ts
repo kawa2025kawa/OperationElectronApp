@@ -6,15 +6,14 @@ import {
   NETWORK_HOSTS,
   getNetworkHostPath,
 } from "@electron/features/system/credentialStore";
-import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
 import {
   formatDateTime,
   getDateKey,
   listFilesInDir,
   readEncodedText,
-  runJobWithLogger,
 } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
 import { withNetworkAuthRetry } from "@electron/features/operation/jobs/scripts/helpers/networkAuthHelper";
+import type { ScriptOutput } from "@electron/features/operation/runners/scriptRunner";
 
 const CONFIG = {
   host: NETWORK_HOSTS.LOG_192_88,
@@ -43,11 +42,47 @@ type JobResultData = {
   businessErrorMessage?: string;
 };
 
-export async function runJob114(): Promise<string> {
-  return runJobWithLogger("ログ処理に失敗しました", async (logger) => {
-    const result = await processLogFile();
-    return writeResultLog(logger, result);
-  });
+export async function runJob114(): Promise<ScriptOutput> {
+  const result = await processLogFile();
+
+  if (result.businessErrorMessage) {
+    return {
+      outcome: "needsAction",
+      summary: result.businessErrorMessage,
+      sections: [
+        {
+          lines: [
+            `ファイルパス : ${result.logDir}`,
+            result.businessErrorMessage,
+          ],
+        },
+      ],
+      data: result,
+    };
+  }
+
+  if (result.fileInfo && result.countResult) {
+    return {
+      outcome: "success",
+      sections: [
+        { lines: [`ファイルパス : ${result.logDir}`] },
+        { title: "検出ファイル", lines: [result.fileInfo.fileName] },
+        {
+          title: "ファイル更新日時",
+          lines: [formatDateTime(result.fileInfo.modifiedAt)],
+        },
+        { title: "READ件数", lines: [result.countResult.formattedCount] },
+      ],
+      data: result,
+    };
+  }
+
+  return {
+    outcome: "needsAction",
+    summary: "想定外の状態です",
+    sections: [{ lines: [`ファイルパス : ${result.logDir}`] }],
+    data: result,
+  };
 }
 
 async function processLogFile(): Promise<JobResultData> {
@@ -119,28 +154,4 @@ async function processLogFile(): Promise<JobResultData> {
     fileInfo,
     countResult,
   };
-}
-
-function writeResultLog(logger: JobLogger, result: JobResultData): string {
-  logger.log(`ファイルパス : ${result.logDir}`);
-
-  if (result.businessErrorMessage) {
-    logger.log(result.businessErrorMessage);
-    return logger.needsAction(result.businessErrorMessage);
-  }
-
-  if (result.fileInfo && result.countResult) {
-    logger.section("検出ファイル");
-    logger.log(result.fileInfo.fileName);
-
-    logger.section("ファイル更新日時");
-    logger.log(formatDateTime(result.fileInfo.modifiedAt));
-
-    logger.section("READ件数");
-    logger.log(result.countResult.formattedCount);
-
-    return logger.complete();
-  }
-
-  return logger.needsAction("想定外の状態です");
 }

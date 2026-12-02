@@ -14,6 +14,7 @@ import {
   formatMissingKanriNos,
 } from "@electron/features/operation/domain/dependencyUtils";
 import {
+  isRunningStatus,
   normalizeKanriNo,
   shouldKeepStatusOnScriptSuccess,
 } from "@electron/features/operation/domain/operationRules";
@@ -168,8 +169,7 @@ export async function executeScriptAndApplyStatus(
   const currentStatus = getStatus(kanriNo)?.status;
   const policy: ScriptStatusPolicy = {
     keepStatusOnSuccess: shouldKeepStatusOnScriptSuccess(scriptKey, kanriNo),
-    previousStatus:
-      currentStatus === JOB_STATUS.SCRIPT_RUNNING ? undefined : currentStatus,
+    previousStatus: isRunningStatus(currentStatus) ? undefined : currentStatus,
   };
 
   try {

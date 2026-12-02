@@ -2,8 +2,13 @@
 
 import {
   JOB_STATUS,
+  WORK_TYPE,
   type JobStatus,
+  type OperationWorkType,
 } from "@shared/types/operation/operationTypes";
+
+export const JST_TIME_ZONE = "Asia/Tokyo" as const;
+export const JAPAN_DATE_TIME_FORMAT = "yyyy/MM/dd HH:mm:ss" as const;
 
 const EMPTY_DASH_PATTERN = /^[-‐‑–—―−ー]$/;
 
@@ -29,6 +34,13 @@ export function isRunningStatus(
   status?: JobStatus | null,
 ): status is typeof JOB_STATUS.RUNNING | typeof JOB_STATUS.SCRIPT_RUNNING {
   return status === JOB_STATUS.RUNNING || status === JOB_STATUS.SCRIPT_RUNNING;
+}
+
+export function isAutoWorkType(
+  workType?: OperationWorkType | string | null,
+): boolean {
+  const trimmed = workType?.trim();
+  return trimmed === WORK_TYPE.AUTO || trimmed === WORK_TYPE.IMMEDIATE;
 }
 
 /** unknown なエラー値からメッセージ文字列を取り出す */

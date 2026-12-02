@@ -4,6 +4,7 @@ import { TZDate } from "@date-fns/tz";
 import { addDays, addHours, addMinutes, startOfDay } from "date-fns";
 import {
   isPreviousDayJob,
+  isRunningStatus,
   parseHHMM,
 } from "@electron/features/operation/domain/operationRules";
 import { getServiceCredentialAsync } from "@electron/features/system/systemService";
@@ -13,6 +14,7 @@ import {
   type OperationMaster,
   type OperationStatusState,
 } from "@shared/types/operation/operationTypes";
+import { JST_TIME_ZONE } from "@shared/utils/sharedUtils";
 
 interface ParsedTime {
   hours: number;
@@ -35,7 +37,6 @@ interface AnnotatedTrackerItem {
   readonly isRunning: boolean;
 }
 
-const JST_TIME_ZONE = "Asia/Tokyo" as const;
 const DEFAULT_KANSHI_TIME = { hours: 1, minutes: 0 } as const;
 const EARLIEST_MARGIN_MS = 60_000;
 const TRACKER_FETCH_TIMEOUT_MS = 30_000;
@@ -189,9 +190,7 @@ function annotateItem(item: TrackerApiResponseItem): AnnotatedTrackerItem {
     startTs,
     endTs,
     baseTs: !Number.isNaN(startTs) ? startTs : expectedTs,
-    isRunning:
-      resolvedStatus === JOB_STATUS.RUNNING ||
-      resolvedStatus === JOB_STATUS.SCRIPT_RUNNING,
+    isRunning: isRunningStatus(resolvedStatus),
   };
 }
 

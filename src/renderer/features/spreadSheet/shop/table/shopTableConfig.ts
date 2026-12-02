@@ -3,6 +3,7 @@
 import { createColumnHelper } from "@tanstack/react-table";
 import type { PublicShop } from "@shared/types/spreadsheet/spreadsheetTypes";
 import type { SpreadSheetTableFeatures } from "@renderer/features/spreadSheet/components/table/spreadsheetTableConfig";
+import { SHOP_FIELD_LABELS } from "../modal/shopFieldLabels";
 
 const columnHelper = createColumnHelper<SpreadSheetTableFeatures, PublicShop>();
 
@@ -14,23 +15,23 @@ export function getShopRowId(row: PublicShop, index: number): string {
 
 export const SHOP_COLUMNS = columnHelper.columns([
   columnHelper.accessor("shopCode", {
-    header: "店番",
+    header: SHOP_FIELD_LABELS.shopCode,
     size: 10,
   }),
   columnHelper.accessor("shopName", {
-    header: "店舗名",
+    header: SHOP_FIELD_LABELS.shopName,
     size: 20,
   }),
   columnHelper.accessor("phoneNumber", {
-    header: "電話番号",
+    header: SHOP_FIELD_LABELS.phoneNumber,
     size: 15,
   }),
   columnHelper.accessor("postalCode", {
-    header: "郵便番号",
+    header: SHOP_FIELD_LABELS.postalCode,
     size: 15,
   }),
   columnHelper.accessor("address", {
-    header: "住所",
+    header: SHOP_FIELD_LABELS.address,
     size: 40,
   }),
 ]);

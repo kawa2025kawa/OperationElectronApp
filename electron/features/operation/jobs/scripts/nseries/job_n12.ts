@@ -7,14 +7,10 @@ import {
   NETWORK_HOSTS,
   getNetworkHostPath,
 } from "@electron/features/system/credentialStore";
-import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
-import { runJobWithLogger } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
 import { withNetworkAuthRetry } from "@electron/features/operation/jobs/scripts/helpers/networkAuthHelper";
 import { getStatus } from "@electron/features/operation/application/statusManager";
-import {
-  JOB_STATUS,
-  type JobResult,
-} from "@shared/types/operation/operationTypes";
+import type { ScriptOutput } from "@electron/features/operation/runners/scriptRunner";
+import { JOB_STATUS } from "@shared/types/operation/operationTypes";
 
 const TARGET_KEYWORDS = [
   "098_FTRDCSND",
@@ -46,11 +42,45 @@ type JobResultData = {
 /**
  * 管理番号49のステータスに応じた受信フォルダから、対象キーワードを含む最新ファイルの存在を確認する。
  */
-export async function runJobN12(): Promise<JobResult> {
-  return runJobWithLogger("ファイル処理に失敗しました", async (logger) => {
-    const result = await checkTargetFiles();
-    return writeResultLog(logger, result);
-  });
+export async function runJobN12(): Promise<ScriptOutput> {
+  const result = await checkTargetFiles();
+
+  const sections = [
+    { title: "対象フォルダ", lines: [result.targetDir] },
+    ...(result.matchedFiles.length > 0
+      ? [
+          {
+            title: "検出ファイル",
+            lines: result.matchedFiles.map(
+              (file) => `[${file.keyword}] ${file.fileName}`,
+            ),
+          },
+        ]
+      : []),
+  ];
+
+  if (result.missingKeywords.length > 0) {
+    return {
+      outcome: "running",
+      summary: `ファイル未検出 (対象: ${result.missingKeywords.join(", ")})`,
+      sections: [
+        ...sections,
+        {
+          title: "未検出ファイル",
+          lines: result.missingKeywords.map(
+            (keyword) => `[${keyword}] ファイルが見つかりません（配置待ち）`,
+          ),
+        },
+      ],
+      data: result,
+    };
+  }
+
+  return {
+    outcome: "success",
+    sections,
+    data: result,
+  };
 }
 
 function resolveTargetDir(): string {
@@ -119,39 +149,4 @@ async function checkTargetFiles(): Promise<JobResultData> {
       missingKeywords,
     };
   });
-}
-
-function writeResultLog(logger: JobLogger, result: JobResultData): JobResult {
-  logger.section("対象フォルダ");
-  logger.log(result.targetDir);
-
-  if (result.matchedFiles.length > 0) {
-    logger.section("検出ファイル");
-    for (const file of result.matchedFiles) {
-      logger.log(`[${file.keyword}] ${file.fileName}`);
-    }
-  }
-
-  if (result.missingKeywords.length > 0) {
-    logger.section("未検出ファイル");
-    for (const keyword of result.missingKeywords) {
-      logger.log(`[${keyword}] ファイルが見つかりません（配置待ち）`);
-    }
-
-    return {
-      success: true,
-      kind: "running",
-      message: logger.complete(
-        `ファイル未検出 (対象: ${result.missingKeywords.join(", ")})。バックグラウンドで監視中`,
-      ),
-      data: result,
-    };
-  }
-
-  return {
-    success: true,
-    kind: "success",
-    message: logger.complete(),
-    data: result,
-  };
 }

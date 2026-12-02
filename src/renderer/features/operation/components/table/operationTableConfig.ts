@@ -54,12 +54,12 @@ const OPERATION_COLUMN_CONFIG = {
     align: "left",
   },
   cycle1: {
-    label: "サイクル1",
+    label: OPERATION_FIELD_LABELS.cycle1,
     width: "140px",
     align: "left",
   },
   cycle2: {
-    label: "サイクル2",
+    label: OPERATION_FIELD_LABELS.cycle2,
     width: "140px",
     align: "left",
   },
@@ -104,7 +104,7 @@ const VISIBLE_OPERATION_COLUMNS = {
 } as const satisfies Record<ViewMode, readonly OperationColumn[]>;
 
 function getCellValue(row: OperationViewItem, column: OperationColumn): string {
-  if (!Object.prototype.hasOwnProperty.call(row, column)) {
+  if (!Object.hasOwn(row, column)) {
     return EMPTY_VALUE_FALLBACK;
   }
 
@@ -114,28 +114,27 @@ function getCellValue(row: OperationViewItem, column: OperationColumn): string {
 function buildColumnsFromIds(
   columnIds: readonly OperationColumn[],
 ): ColumnDef<TableFeaturesType, OperationViewItem>[] {
-  return columnIds.map((id) => ({
-    id,
-    header: OPERATION_COLUMN_CONFIG[id].label,
-    accessorFn: (row) => getCellValue(row, id),
-    ...(id === "status"
-      ? {
-          filterFn: (row, _columnId, filterValue) => {
-            if (!filterValue) return true;
-            return matchesSummaryStatusFilter(row.original.status, filterValue);
-          },
-        }
-      : {}),
-    size:
-      id === "kanriNo" || id === "workType"
-        ? 90
-        : id === "scheduledTime"
-          ? 120
-          : id === "status"
-            ? 140
-            : 0,
-    meta: OPERATION_COLUMN_CONFIG[id],
-  }));
+  return columnIds.map((id) => {
+    const meta = OPERATION_COLUMN_CONFIG[id];
+    return {
+      id,
+      header: meta.label,
+      accessorFn: (row) => getCellValue(row, id),
+      ...(id === "status"
+        ? {
+            filterFn: (row, _columnId, filterValue) => {
+              if (!filterValue) return true;
+              return matchesSummaryStatusFilter(
+                row.original.status,
+                filterValue,
+              );
+            },
+          }
+        : {}),
+      size: Number.parseInt(meta.width, 10) || 0,
+      meta,
+    };
+  });
 }
 
 const CACHED_OPERATION_COLUMNS: Record<
@@ -147,16 +146,11 @@ const CACHED_OPERATION_COLUMNS: Record<
   today: buildColumnsFromIds(VISIBLE_OPERATION_COLUMNS.today),
 };
 
-const CACHED_SUMMARY_TABLE_COLUMNS: ColumnDef<
-  TableFeaturesType,
-  OperationViewItem
->[] = buildColumnsFromIds(COMMON_OPERATION_TODAY_COLUMNS);
-
 export function getOperationColumns(
   mode: ViewMode,
   isSummaryFiltered = false,
 ): ColumnDef<TableFeaturesType, OperationViewItem>[] {
   return isSummaryFiltered
-    ? CACHED_SUMMARY_TABLE_COLUMNS
+    ? CACHED_OPERATION_COLUMNS.today
     : CACHED_OPERATION_COLUMNS[mode];
 }

@@ -10,16 +10,16 @@ interface ScriptFileRule {
   /** 初期表示時の案内メッセージ */
   readonly initialMessage?: string;
   /**
-- ドロップ / 選択された直後に呼ばれる即時バリデーション。
-- エラーがある場合はエラーメッセージ文字列を返し、問題なければ null を返す。
+   * ドロップ / 選択された直後に呼ばれる即時バリデーション。
+   * エラーがある場合はエラーメッセージ文字列を返し、問題なければ null を返す。
    */
   readonly validateIncomingFiles: (
     incomingFiles: readonly ScriptFileItem[],
     currentFiles: readonly ScriptFileItem[],
   ) => string | null;
   /**
-- 選択済みファイル一覧が実行可能状態かを判定する。
-- 不足などがある場合はメッセージ表示と実行ボタン制御に使う。
+   * 選択済みファイル一覧が実行可能状態かを判定する。
+   * 不足などがある場合はメッセージ表示と実行ボタン制御に使う。
    */
   readonly getSelectionStatus: (selectedFiles: readonly ScriptFileItem[]) => {
     readonly isReadyToExecute: boolean;
@@ -32,17 +32,22 @@ interface PairedFileSpec {
   readonly extension: string;
 }
 
-function hasExtension(fileName: string, extension: string): boolean {
-  const normalizedExt = extension.startsWith(".")
-    ? extension.toLowerCase()
-    : `.${extension.toLowerCase()}`;
-  return fileName.trim().toLowerCase().endsWith(normalizedExt);
+interface CompiledFileSpec {
+  readonly label: string;
+  readonly matches: (file: ScriptFileItem) => boolean;
 }
 
-function matchesSpec(file: ScriptFileItem, spec: PairedFileSpec): boolean {
-  return (
-    file.name.includes(spec.keyword) && hasExtension(file.name, spec.extension)
-  );
+function compileFileSpec(spec: PairedFileSpec): CompiledFileSpec {
+  const normalizedExt = spec.extension.startsWith(".")
+    ? spec.extension.toLowerCase()
+    : `.${spec.extension.toLowerCase()}`;
+
+  return {
+    label: `「${spec.keyword}」(${spec.extension})`,
+    matches: (file) =>
+      file.name.includes(spec.keyword) &&
+      file.name.trim().toLowerCase().endsWith(normalizedExt),
+  };
 }
 
 function createPairedFileRule(
@@ -55,7 +60,8 @@ function createPairedFileRule(
     readonly readyMessage: string;
   },
 ): ScriptFileRule {
-  const specs = [first, second] as const;
+  const specs = [compileFileSpec(first), compileFileSpec(second)] as const;
+  const expectedLabels = specs.map((spec) => spec.label).join(" または ");
 
   return {
     accept: options.accept,
@@ -64,21 +70,17 @@ function createPairedFileRule(
 
     validateIncomingFiles(incomingFiles, currentFiles) {
       const invalidNames = incomingFiles
-        .filter((file) => !specs.some((spec) => matchesSpec(file, spec)))
+        .filter((file) => !specs.some((spec) => spec.matches(file)))
         .map((file) => file.name);
 
       if (invalidNames.length > 0) {
-        const expected = specs
-          .map((s) => `「${s.keyword}」(${s.extension})`)
-          .join(" または ");
-        return `${expected} に一致しないファイルは指定できません: ${invalidNames.join(", ")}`;
+        return `${expectedLabels} に一致しないファイルは指定できません: ${invalidNames.join(", ")}`;
       }
 
       const combined = [...currentFiles, ...incomingFiles];
       for (const spec of specs) {
-        const matched = combined.filter((file) => matchesSpec(file, spec));
-        if (matched.length > 1) {
-          return `「${spec.keyword}」(${spec.extension}) のファイルは1つだけ指定してください`;
+        if (combined.filter(spec.matches).length > 1) {
+          return `${spec.label} のファイルは1つだけ指定してください`;
         }
       }
 
@@ -91,10 +93,8 @@ function createPairedFileRule(
       }
 
       const missing = specs
-        .filter(
-          (spec) => !selectedFiles.some((file) => matchesSpec(file, spec)),
-        )
-        .map((spec) => `「${spec.keyword}」(${spec.extension})`);
+        .filter((spec) => !selectedFiles.some(spec.matches))
+        .map((spec) => spec.label);
 
       if (missing.length === 0 && selectedFiles.length === specs.length) {
         return {

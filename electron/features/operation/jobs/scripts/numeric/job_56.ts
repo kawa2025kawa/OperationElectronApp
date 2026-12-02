@@ -12,9 +12,12 @@ import {
   getDateKey,
   listFilesInDir,
   readEncodedLines,
-  runJobWithLogger,
 } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
 import { withNetworkAuthRetry } from "@electron/features/operation/jobs/scripts/helpers/networkAuthHelper";
+import {
+  ScriptExecutionError,
+  type ScriptOutput,
+} from "@electron/features/operation/runners/scriptRunner";
 
 const CONFIG = {
   host: NETWORK_HOSTS.MDSYUHAI01,
@@ -84,45 +87,56 @@ async function validateFile(filePath: string): Promise<ValidationResult> {
   };
 }
 
-export async function runJob56(): Promise<string> {
-  return runJobWithLogger("システムエラーが発生しました", async (logger) => {
-    const targetDir = getNetworkHostPath(CONFIG.host, ...CONFIG.subPaths);
-    const today = getDateKey();
-    const filePrefix = `SEIKYUDT_${today}`;
+export async function runJob56(): Promise<ScriptOutput> {
+  const targetDir = getNetworkHostPath(CONFIG.host, ...CONFIG.subPaths);
+  const today = getDateKey();
+  const filePrefix = `SEIKYUDT_${today}`;
+  const lines: string[] = [`対象フォルダ : ${targetDir}`];
 
-    logger.log(`対象フォルダ : ${targetDir}`);
-
-    return withNetworkAuthRetry(targetDir, async () => {
+  try {
+    return await withNetworkAuthRetry(targetDir, async () => {
       const fileNames = await listFilesInDir(targetDir);
       const targetFiles = fileNames
         .filter((name) => name.startsWith(filePrefix))
         .map((name) => path.join(targetDir, name));
 
       if (targetFiles.length === 0) {
-        logger.log(`対象ファイルなし (${filePrefix}*)`);
-        return logger.complete();
+        lines.push(`対象ファイルなし (${filePrefix}*)`);
+        return {
+          outcome: "success",
+          sections: [{ lines }],
+        };
       }
 
-      logger.log(`検出ファイル数 : ${targetFiles.length} 件`);
+      lines.push(`検出ファイル数 : ${targetFiles.length} 件`);
 
       const results = await Promise.all(targetFiles.map(validateFile));
       const allErrors: string[] = [];
 
       for (const result of results) {
-        logger.log(`${result.fileName}`);
-        logger.log(`    更新日時 : ${formatDateTime(result.mtime)}`);
+        lines.push(`${result.fileName}`);
+        lines.push(`    更新日時 : ${formatDateTime(result.mtime)}`);
 
         result.errors.forEach((error) => {
           allErrors.push(error);
-          logger.log(`      [エラー] ${error}`);
+          lines.push(`      [エラー] ${error}`);
         });
       }
 
       return allErrors.length > 0
-        ? logger.needsAction(
-            `データ不正 (${allErrors.length} 件のエラー):\n${allErrors.join("\n")}`,
-          )
-        : logger.complete(`対象 ${targetFiles.length} ファイル検証完了`);
+        ? {
+            outcome: "needsAction",
+            summary: `データ不正 (${allErrors.length} 件のエラー):\n${allErrors.join("\n")}`,
+            sections: [{ lines }],
+          }
+        : {
+            outcome: "success",
+            summary: `対象 ${targetFiles.length} ファイル検証完了`,
+            sections: [{ lines }],
+          };
     });
-  });
+  } catch (error: unknown) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new ScriptExecutionError(detail, [{ lines }]);
+  }
 }

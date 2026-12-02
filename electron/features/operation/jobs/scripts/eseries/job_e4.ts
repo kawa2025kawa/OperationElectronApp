@@ -10,17 +10,15 @@ import {
   extractHostName,
   getNetworkHostPath,
 } from "@electron/features/system/credentialStore";
-import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
 import {
   withNetworkAuthRetry,
   type NetworkAuthError,
 } from "@electron/features/operation/jobs/scripts/helpers/networkAuthHelper";
 import {
   checkFileUpdatedToday,
-  runJobWithLogger,
   type CheckedFileStatus,
 } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
-import type { JobResult } from "@shared/types/operation/operationTypes";
+import type { ScriptOutput } from "@electron/features/operation/runners/scriptRunner";
 import type { Shop } from "@shared/types/spreadsheet/spreadsheetTypes";
 
 const CONFIG = {
@@ -48,11 +46,48 @@ interface JobE4ResultData {
 /**
  * 2つの ORDERBOOK.pdf が本日更新されているか確認する。
  */
-export async function runJobE4(): Promise<JobResult> {
-  return runJobWithLogger("ファイル処理に失敗しました", async (logger) => {
-    const result = await checkTargetFiles();
-    return writeResultLog(logger, result);
-  });
+export async function runJobE4(): Promise<ScriptOutput> {
+  const result = await checkTargetFiles();
+
+  const sections = [
+    {
+      lines: [
+        "【対象店舗】",
+        ...result.checkedFiles.map((item) => item.shopLabel),
+        "",
+        "【対象ファイル名】",
+        ` ${CONFIG.targetFileName}`,
+        "",
+        "【結果】",
+        ...result.checkedFiles.map((item) => {
+          const mark = isTargetFileUpdatedToday(item) ? "〇" : "✕";
+          return `${item.shopLabel}：${mark}`;
+        }),
+      ],
+    },
+  ];
+
+  if (result.issueFiles.length > 0) {
+    const hasAccessError = result.issueFiles.some(
+      (item) => item.accessErrorCode !== undefined,
+    );
+    const summary = hasAccessError
+      ? `アクセス不可または本日未更新のファイルあり (${result.issueFiles.length}件)`
+      : `本日更新されていないファイルあり (${result.issueFiles.length}件)`;
+
+    return {
+      outcome: "needsAction",
+      summary,
+      sections,
+      data: result,
+    };
+  }
+
+  return {
+    outcome: "success",
+    sections,
+    data: result,
+  };
 }
 
 function normalizeShopCodeKey(rawCode: string): string {
@@ -231,45 +266,4 @@ async function checkTargetFiles(): Promise<JobE4ResultData> {
 
 function isTargetFileUpdatedToday(item: TargetFileCheckResult): boolean {
   return Boolean(item.status?.exists && item.status.isToday);
-}
-
-function writeResultLog(logger: JobLogger, result: JobE4ResultData): JobResult {
-  logger.log("【対象店舗】");
-  for (const item of result.checkedFiles) {
-    logger.log(item.shopLabel);
-  }
-
-  logger.log("");
-  logger.log("【対象ファイル名】");
-  logger.log(` ${CONFIG.targetFileName}`);
-
-  logger.log("");
-  logger.log("【結果】");
-  for (const item of result.checkedFiles) {
-    const mark = isTargetFileUpdatedToday(item) ? "〇" : "✕";
-    logger.log(`${item.shopLabel}：${mark}`);
-  }
-
-  if (result.issueFiles.length > 0) {
-    const hasAccessError = result.issueFiles.some(
-      (item) => item.accessErrorCode !== undefined,
-    );
-    const summary = hasAccessError
-      ? `アクセス不可または本日未更新のファイルあり (${result.issueFiles.length}件)`
-      : `本日更新されていないファイルあり (${result.issueFiles.length}件)`;
-
-    return {
-      success: true,
-      kind: "needsAction",
-      message: logger.needsAction(summary),
-      data: result,
-    };
-  }
-
-  return {
-    success: true,
-    kind: "success",
-    message: logger.complete(),
-    data: result,
-  };
 }

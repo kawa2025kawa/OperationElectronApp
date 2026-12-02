@@ -21,6 +21,23 @@ interface UseShopModalContentParams {
   data: PublicShop;
 }
 
+const TIME_RECORDER_FILE_ITEMS: readonly {
+  id: string;
+  key: ShopResourceKey;
+  label: string;
+}[] = [
+  {
+    id: "excel",
+    key: "excelFilePath",
+    label: SHOP_MODAL_CONSTANTS.FILES.EXCEL_LABEL,
+  },
+  {
+    id: "pdf",
+    key: "pdfFilePath",
+    label: SHOP_MODAL_CONSTANTS.FILES.PDF_LABEL,
+  },
+];
+
 export const useShopModalContent = ({ data }: UseShopModalContentParams) => {
   const { selectedIndex, setSelectedIndex, groups, displayItems } =
     useSpreadSheetTabData(data, SHOP_MODAL_GROUPS);
@@ -80,25 +97,14 @@ export const useShopModalContent = ({ data }: UseShopModalContentParams) => {
       }),
     );
 
-    const fileActions: ModalAction[] = [];
-
-    if (resources.excelFilePath) {
-      fileActions.push({
-        id: "excel",
-        label: SHOP_MODAL_CONSTANTS.FILES.EXCEL_LABEL,
-        onClick: () => handleOpenResource("excelFilePath"),
-        variant: "default",
-      });
-    }
-
-    if (resources.pdfFilePath) {
-      fileActions.push({
-        id: "pdf",
-        label: SHOP_MODAL_CONSTANTS.FILES.PDF_LABEL,
-        onClick: () => handleOpenResource("pdfFilePath"),
-        variant: "default",
-      });
-    }
+    const fileActions: ModalAction[] = TIME_RECORDER_FILE_ITEMS.filter(
+      ({ key }) => Boolean(resources[key]),
+    ).map(({ id, key, label }) => ({
+      id,
+      label,
+      onClick: () => handleOpenResource(key),
+      variant: "default",
+    }));
 
     return [...imageActions, ...fileActions];
   }, [isTimeRecorderTab, data.availableResources, handleOpenResource]);

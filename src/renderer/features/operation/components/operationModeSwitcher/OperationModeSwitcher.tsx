@@ -1,6 +1,6 @@
 // src/renderer/features/operation/components/operationModeSwitcher/OperationModeSwitcher.tsx
 
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { SegmentedControl } from "@renderer/components/ui/toggle/SegmentedControl";
 import {
   VIEW_MODES,
@@ -26,30 +26,18 @@ export const OperationModeSwitcher = memo(function OperationModeSwitcher({
     [],
   );
 
-  const [optimistic, setOptimistic] = useState<{
-    source: ViewMode;
-    value: ViewMode;
-  }>(() => ({
-    source: currentMode,
-    value: currentMode,
-  }));
-
-  const optimisticMode =
-    optimistic.source === currentMode ? optimistic.value : currentMode;
-
   const handleModeChange = useCallback(
     (mode: ViewMode): void => {
-      if (mode === optimisticMode) return;
-      setOptimistic({ source: currentMode, value: mode });
+      if (mode === currentMode) return;
       onModeChange(mode);
     },
-    [currentMode, optimisticMode, onModeChange],
+    [currentMode, onModeChange],
   );
 
   return (
     <SegmentedControl
       items={modeItems}
-      value={optimisticMode}
+      value={currentMode}
       onChange={handleModeChange}
       size="md"
       fullWidth

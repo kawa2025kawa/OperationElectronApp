@@ -1,6 +1,6 @@
 // src/renderer/features/other/components/modal/contents/gmailDraft/GmailDraftContent.tsx
 
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { Select } from "@base-ui/react/select";
 
 import { AuthView } from "@renderer/features/auth/AuthView";
@@ -8,6 +8,24 @@ import type { GlobalModalComponent } from "@renderer/types/modal";
 
 import * as styles from "./gmailDraftContent.css";
 import { useGmailModalLogic } from "./useGmailModalLogic";
+
+interface FormFieldProps {
+  readonly htmlFor: string;
+  readonly label: string;
+  readonly isBody?: boolean;
+  readonly children: ReactNode;
+}
+
+function FormField({ htmlFor, label, isBody, children }: FormFieldProps) {
+  return (
+    <div className={isBody ? styles.bodyFieldGroup : styles.fieldGroup}>
+      <label className={styles.label} htmlFor={htmlFor}>
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
 
 export const GmailDraftContent: GlobalModalComponent = memo(() => {
   const {
@@ -69,10 +87,7 @@ export const GmailDraftContent: GlobalModalComponent = memo(() => {
         </Select.Root>
       </div>
 
-      <div className={styles.fieldGroup}>
-        <label className={styles.label} htmlFor="gmail-from">
-          送信元 (From)
-        </label>
+      <FormField htmlFor="gmail-from" label="送信元 (From)">
         <input
           id="gmail-from"
           type="text"
@@ -80,12 +95,9 @@ export const GmailDraftContent: GlobalModalComponent = memo(() => {
           value={userEmail || "me"}
           disabled
         />
-      </div>
+      </FormField>
 
-      <div className={styles.fieldGroup}>
-        <label className={styles.label} htmlFor="gmail-to">
-          宛先 (To)
-        </label>
+      <FormField htmlFor="gmail-to" label="宛先 (To)">
         <textarea
           id="gmail-to"
           className={styles.addressTextarea}
@@ -95,12 +107,9 @@ export const GmailDraftContent: GlobalModalComponent = memo(() => {
           onChange={handleInputChange("to")}
           disabled={isFieldDisabled}
         />
-      </div>
+      </FormField>
 
-      <div className={styles.fieldGroup}>
-        <label className={styles.label} htmlFor="gmail-cc">
-          CC
-        </label>
+      <FormField htmlFor="gmail-cc" label="CC">
         <textarea
           id="gmail-cc"
           className={styles.addressTextarea}
@@ -110,12 +119,9 @@ export const GmailDraftContent: GlobalModalComponent = memo(() => {
           onChange={handleInputChange("cc")}
           disabled={isFieldDisabled}
         />
-      </div>
+      </FormField>
 
-      <div className={styles.fieldGroup}>
-        <label className={styles.label} htmlFor="gmail-subject">
-          件名 (Subject)
-        </label>
+      <FormField htmlFor="gmail-subject" label="件名 (Subject)">
         <input
           id="gmail-subject"
           type="text"
@@ -124,12 +130,9 @@ export const GmailDraftContent: GlobalModalComponent = memo(() => {
           onChange={handleInputChange("subject")}
           disabled={isFieldDisabled}
         />
-      </div>
+      </FormField>
 
-      <div className={styles.bodyFieldGroup}>
-        <label className={styles.label} htmlFor="gmail-body">
-          本文 (Body)
-        </label>
+      <FormField htmlFor="gmail-body" label="本文 (Body)" isBody>
         <textarea
           id="gmail-body"
           className={styles.bodyTextarea}
@@ -137,7 +140,7 @@ export const GmailDraftContent: GlobalModalComponent = memo(() => {
           onChange={handleInputChange("body")}
           disabled={isFieldDisabled}
         />
-      </div>
+      </FormField>
     </div>
   );
 });

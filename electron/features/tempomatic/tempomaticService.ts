@@ -300,29 +300,31 @@ const uploadDocumentsSequentially = async (
   }
 };
 
-async function uploadPdfDocuments(
-  targets: TempomaticTargetFile[],
-  expireDate: string,
+export async function uploadTempomaticDocuments(
+  params: TempomaticUploadInput,
 ): Promise<string> {
-  if (!targets || targets.length === 0) {
-    throw new Error("アップロードするファイルが選択されていません。");
+  const targets = normalizeTargetFiles(params);
+  if (targets.length === 0) {
+    throw new Error(
+      "アップロード対象に有効なPDFファイル (.pdf) が含まれていません",
+    );
   }
 
-  if (!expireDate) {
-    throw new Error("Tempomaticアップロードの有効期限が指定されていません。");
-  }
+  const expireDate =
+    params.expireDate?.trim() || calculateDefaultExpireDate();
 
   await Promise.all(
-    targets.map(async (t) => {
-      if (!(await fs.pathExists(t.path))) {
+    targets.map(async (target) => {
+      if (!(await fs.pathExists(target.path))) {
         throw new Error(
-          `指定されたファイルが存在しません: ${path.basename(t.path)}`,
+          `指定されたファイルが存在しません: ${path.basename(target.path)}`,
         );
       }
     }),
   );
 
-  const { baseUrl, loginId, password } = await getServiceCredentialAsync("tempomatic");
+  const { baseUrl, loginId, password } =
+    await getServiceCredentialAsync("tempomatic");
 
   console.info("[Tempomatic] Upload started", {
     fileCount: targets.length,
@@ -336,19 +338,4 @@ async function uploadPdfDocuments(
 
   console.info("[Tempomatic] Upload completed");
   return "正常終了";
-}
-
-export async function uploadTempomaticDocuments(
-  params: TempomaticUploadInput,
-): Promise<string> {
-  const targets = normalizeTargetFiles(params);
-  if (targets.length === 0) {
-    throw new Error(
-      "アップロード対象に有効なPDFファイル (.pdf) が含まれていません",
-    );
-  }
-
-  const expireDate =
-    params.expireDate?.trim() || calculateDefaultExpireDate();
-  return uploadPdfDocuments(targets, expireDate);
 }

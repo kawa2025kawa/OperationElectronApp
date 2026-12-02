@@ -6,132 +6,178 @@ import type {
 } from "@shared/types/operation/operationTypes";
 
 // ============================================================
+// Spreadsheet Schema Constants (Single Source of Truth)
+// ============================================================
+
+export const PRINTER_TYPES = ["B", "K", "O"] as const;
+export type PrinterType = (typeof PRINTER_TYPES)[number];
+
+export const TR_INDICES = [1, 2, 3, 4] as const;
+export type TrIndex = (typeof TR_INDICES)[number];
+
+export const SHOP_RESOURCE_KEYS = [
+  "tr1ImageUrl",
+  "tr2ImageUrl",
+  "tr3ImageUrl",
+  "tr4ImageUrl",
+  "hubImageUrl",
+  "outletImageUrl",
+  "excelFilePath",
+  "pdfFilePath",
+] as const;
+
+export const PUBLIC_SHOP_KEYS = [
+  "shopCode",
+  "shopName",
+  "shopKana",
+  "openTime",
+  "closeTime",
+  "centerName",
+  "areaName",
+  "phoneNumber",
+  "postalCode",
+  "address",
+  "mobileSales",
+  "storeManagerName",
+  "assistantManagerName1",
+  "assistantManagerName2",
+  "areaManagerName",
+  "deviceCount",
+  "comment",
+  "printerModelB",
+  "printerSerialNumberB",
+  "printerPhoneB",
+  "printerHolidayPhoneB",
+  "printerContractIdB",
+  "printerModelK",
+  "printerSerialNumberK",
+  "printerPhoneK",
+  "printerHolidayPhoneK",
+  "printerContractIdK",
+  "printerModelO",
+  "printerSerialNumberO",
+  "printerPhoneO",
+  "printerHolidayPhoneO",
+  "printerContractIdO",
+  "tr1Name",
+  "tr1Ip",
+  "tr1Model",
+  "tr1LogicalName",
+  "tr1PhysicalName",
+  "tr2Name",
+  "tr2Ip",
+  "tr2Model",
+  "tr2LogicalName",
+  "tr2PhysicalName",
+  "tr3Name",
+  "tr3Ip",
+  "tr3Model",
+  "tr3LogicalName",
+  "tr3PhysicalName",
+  "tr4Name",
+  "tr4Ip",
+  "tr4Model",
+  "tr4LogicalName",
+  "tr4PhysicalName",
+] as const;
+
+export const PUBLIC_STAFF_KEYS = [
+  "id",
+  "name",
+  "todayAmStatus",
+  "todayAmDetail",
+  "todayPmStatus",
+  "todayPmDetail",
+  "tomorrowAmStatus",
+  "tomorrowAmDetail",
+  "tomorrowPmStatus",
+  "tomorrowPmDetail",
+  "naisen",
+  "tanshuku",
+  "contactMobile",
+  "position",
+  "email",
+] as const;
+
+export const STAFF_HIDDEN_KEYS = ["nameKana", "scheduleLink"] as const;
+
+export const PUBLIC_JUGYOIN_KEYS = [...PUBLIC_STAFF_KEYS, "bumon"] as const;
+
+export const JUGYOIN_HIDDEN_KEYS = [...STAFF_HIDDEN_KEYS, "bumonKana"] as const;
+
+export const TANTOU_KEYS = [
+  "id",
+  "todayHayaban",
+  "todayShikai",
+  "todayUketsuke",
+  "todayDenwa",
+  "todayNimotsu",
+  "today2F",
+  "today3F",
+  "todayTensou",
+  "todayAmAttendanceRate",
+  "todayPmAttendanceRate",
+  "tomorrowHayaban",
+  "tomorrowShikai",
+  "tomorrowUketsuke",
+  "tomorrowDenwa",
+  "tomorrowNimotsu",
+  "tomorrow2F",
+  "tomorrow3F",
+  "tomorrowTensou",
+  "tomorrowAmAttendanceRate",
+  "tomorrowPmAttendanceRate",
+] as const;
+
+// ============================================================
 // Spreadsheet Entity Types
 // ============================================================
 
-type PrinterType = "B" | "K" | "O";
-type TrIndex = 1 | 2 | 3 | 4;
+export type ShopResourceKey = (typeof SHOP_RESOURCE_KEYS)[number];
+export type PublicShopFieldKey = (typeof PUBLIC_SHOP_KEYS)[number];
 
-type ShopPrinterKeys =
-  | `printerModel${PrinterType}`
-  | `printerSerialNumber${PrinterType}`
-  | `printerPhone${PrinterType}`
-  | `printerHolidayPhone${PrinterType}`
-  | `printerContractId${PrinterType}`;
+export type Shop = Record<PublicShopFieldKey | ShopResourceKey, string>;
 
-type ShopTrKeys =
-  | `tr${TrIndex}Name`
-  | `tr${TrIndex}Ip`
-  | `tr${TrIndex}Model`
-  | `tr${TrIndex}LogicalName`
-  | `tr${TrIndex}PhysicalName`
-  | `tr${TrIndex}ImageUrl`;
-
-type ShopBaseKeys =
-  | "shopCode"
-  | "shopName"
-  | "shopKana"
-  | "openTime"
-  | "closeTime"
-  | "centerName"
-  | "areaName"
-  | "phoneNumber"
-  | "postalCode"
-  | "address"
-  | "mobileSales"
-  | "storeManagerName"
-  | "assistantManagerName1"
-  | "assistantManagerName2"
-  | "areaManagerName"
-  | "excelFilePath"
-  | "pdfFilePath"
-  | "deviceCount"
-  | "comment"
-  | "hubImageUrl"
-  | "outletImageUrl";
-
-export type Shop = Record<ShopBaseKeys | ShopPrinterKeys | ShopTrKeys, string>;
-
-export type ShopResourceKey =
-  | "tr1ImageUrl"
-  | "tr2ImageUrl"
-  | "tr3ImageUrl"
-  | "tr4ImageUrl"
-  | "hubImageUrl"
-  | "outletImageUrl"
-  | "excelFilePath"
-  | "pdfFilePath";
-
-export type PublicShop = Omit<Shop, ShopResourceKey> & {
+export type PublicShop = Record<PublicShopFieldKey, string> & {
   availableResources: Partial<Record<ShopResourceKey, boolean>>;
 };
 
-type StaffScheduleBaseKey =
-  | "id"
-  | "name"
-  | "nameKana"
-  | "todayAmStatus"
-  | "todayAmDetail"
-  | "todayPmStatus"
-  | "todayPmDetail"
-  | "tomorrowAmStatus"
-  | "tomorrowAmDetail"
-  | "tomorrowPmStatus"
-  | "tomorrowPmDetail"
-  | "naisen"
-  | "tanshuku"
-  | "contactMobile"
-  | "scheduleLink"
-  | "position"
-  | "email";
+type PublicStaffKey = (typeof PUBLIC_STAFF_KEYS)[number];
+type StaffHiddenKey = (typeof STAFF_HIDDEN_KEYS)[number];
 
-export type Kokyuhyo = Record<StaffScheduleBaseKey, string>;
+export type Kokyuhyo = Record<PublicStaffKey | StaffHiddenKey, string>;
 
-export type PublicKokyuhyo = Omit<Kokyuhyo, "nameKana" | "scheduleLink"> & {
+export type PublicKokyuhyo = Record<PublicStaffKey, string> & {
   hasScheduleLink: boolean;
 };
 
-export type Jugyoin = Record<
-  StaffScheduleBaseKey | "bumon" | "bumonKana",
-  string
->;
+type PublicJugyoinKey = (typeof PUBLIC_JUGYOIN_KEYS)[number];
+type JugyoinHiddenKey = (typeof JUGYOIN_HIDDEN_KEYS)[number];
 
-export type PublicJugyoin = Omit<
-  Jugyoin,
-  "nameKana" | "scheduleLink" | "bumonKana"
-> & {
+export type Jugyoin = Record<PublicJugyoinKey | JugyoinHiddenKey, string>;
+
+export type PublicJugyoin = Record<PublicJugyoinKey, string> & {
   hasScheduleLink: boolean;
 };
 
-export type Tantou = Record<
-  | "id"
-  | "todayHayaban"
-  | "todayShikai"
-  | "todayUketsuke"
-  | "todayDenwa"
-  | "todayNimotsu"
-  | "today2F"
-  | "today3F"
-  | "todayTensou"
-  | "todayAmAttendanceRate"
-  | "todayPmAttendanceRate"
-  | "tomorrowHayaban"
-  | "tomorrowShikai"
-  | "tomorrowUketsuke"
-  | "tomorrowDenwa"
-  | "tomorrowNimotsu"
-  | "tomorrow2F"
-  | "tomorrow3F"
-  | "tomorrowTensou"
-  | "tomorrowAmAttendanceRate"
-  | "tomorrowPmAttendanceRate",
-  string
->;
+export type Tantou = Record<(typeof TANTOU_KEYS)[number], string>;
 
 export interface RdpTarget {
   name: string;
   ipAddress: string;
 }
+
+export type CredentialRow = Record<
+  | "key"
+  | "category"
+  | "hostOrUrl"
+  | "port"
+  | "username"
+  | "password"
+  | "apiKey"
+  | "note",
+  string
+>;
 
 // ============================================================
 // Spreadsheet Definitions
@@ -204,17 +250,7 @@ type SheetRowMap = {
     "target" | "updatedAt" | "status" | "message",
     string
   >;
-  [SHEETS.CREDENTIALS.sheetName]: Record<
-    | "key"
-    | "category"
-    | "hostOrUrl"
-    | "port"
-    | "username"
-    | "password"
-    | "apiKey"
-    | "note",
-    string
-  >;
+  [SHEETS.CREDENTIALS.sheetName]: CredentialRow;
   [SHEETS.STATUS_SYNC.sheetName]: Record<string, string>;
 };
 

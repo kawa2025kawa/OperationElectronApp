@@ -2,18 +2,18 @@
 
 import {
   JOB_STATUS,
-  WORK_TYPE,
+  MANUAL_STATUS_DECISION_JOB_IDS,
   type JobStatus,
   type OperationStatusState,
-  type OperationWorkType,
 } from "@shared/types/operation/operationTypes";
 import {
   cleanDashCell,
+  isAutoWorkType,
   isRunningStatus,
   normalizeKanriNo,
 } from "@shared/utils/sharedUtils";
 
-export { isRunningStatus, normalizeKanriNo };
+export { isAutoWorkType, isRunningStatus, normalizeKanriNo };
 
 const PROTECTED_STATUSES: ReadonlySet<JobStatus> = new Set([
   JOB_STATUS.RUNNING,
@@ -37,12 +37,6 @@ export function isProtectedStatus(
 const PREVIOUS_DAY_SET = new Set<string>(["2", "3", "4", "5", "6", "7"]);
 
 /**
-- 自動API問い合わせを行わず手動JCのみ許可し、
-- Status の確定はユーザーの手動操作のみで行う Job ID 一覧
- */
-const MANUAL_STATUS_DECISION_JOB_IDS = new Set<string>(["ZCM8010"]);
-
-/**
 - スクリプト正常終了時に Status を「完了」へ変更せず元の状態を維持し、
 - 要対応・エラー時のみ Status を更新する ScriptKey / 管理No 一覧
  */
@@ -64,13 +58,6 @@ export function parseHHMM(value?: string | null): ParsedTime | null {
   const minutes = Number(m[2]);
   return hours <= 23 && minutes <= 59 ? { hours, minutes } : null;
 }
-
-export const isAutoWorkType = (
-  workType?: OperationWorkType | string | null,
-): boolean => {
-  const trimmed = workType?.trim();
-  return trimmed === WORK_TYPE.AUTO || trimmed === WORK_TYPE.IMMEDIATE;
-};
 
 export const isPreviousDayJob = (kanriNo: string | number): boolean =>
   PREVIOUS_DAY_SET.has(normalizeKanriNo(kanriNo));

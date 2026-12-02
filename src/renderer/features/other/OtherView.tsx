@@ -1,6 +1,6 @@
 // src/renderer/features/other/OtherView.tsx
 
-import { memo, useCallback } from "react";
+import { memo, useMemo } from "react";
 import {
   openGiftMdModal,
   openGmailModal,
@@ -17,88 +17,60 @@ const OKI_URL = "https://oki-corefido-connect.accel-mart.com/imart/login";
 export const OtherView = memo(() => {
   const openGlobalModal = useAppStore((state) => state.openGlobalModal);
 
-  const handleOpenPdfModal = useCallback(
-    () => openPdfUploadModal(openGlobalModal),
+  const cards = useMemo(
+    () => [
+      {
+        id: "pdf",
+        label: "Tempomatic PDF",
+        onClick: () => openPdfUploadModal(openGlobalModal),
+      },
+      {
+        id: "gmail",
+        label: "Gmail",
+        onClick: () => openGmailModal(openGlobalModal),
+      },
+      {
+        id: "giftMd",
+        label: "ギフトMD処理",
+        onClick: () => openGiftMdModal(openGlobalModal),
+      },
+      {
+        id: "resetStatus",
+        label: "ステータス全リセット",
+        onClick: () => openResetStatusModal(openGlobalModal),
+      },
+      {
+        id: "statusSync",
+        label: "Status 引き継ぎ",
+        onClick: () => openStatusSyncModal(openGlobalModal),
+      },
+      {
+        id: "oki",
+        label: "OKI/Aqwo000292",
+        onClick: () => {
+          void systemIpcService.openExternalWithToast(
+            OKI_URL,
+            "URLを開けませんでした",
+          );
+        },
+      },
+    ],
     [openGlobalModal],
   );
-
-  const handleOpenGmailModal = useCallback(
-    () => openGmailModal(openGlobalModal),
-    [openGlobalModal],
-  );
-
-  const handleOpenGiftMdModal = useCallback(
-    () => openGiftMdModal(openGlobalModal),
-    [openGlobalModal],
-  );
-
-  const handleResetStatuses = useCallback(
-    () => openResetStatusModal(openGlobalModal),
-    [openGlobalModal],
-  );
-
-  const handleOpenStatusSyncModal = useCallback(
-    () => openStatusSyncModal(openGlobalModal),
-    [openGlobalModal],
-  );
-
-  const handleOpenOKIURL = useCallback(() => {
-    void systemIpcService.openExternalWithToast(
-      OKI_URL,
-      "URLを開けませんでした",
-    );
-  }, []);
 
   return (
     <div className={styles.container}>
       <div className={styles.grid}>
-        <button
-          className={styles.card}
-          onClick={handleOpenPdfModal}
-          type="button"
-        >
-          Tempomatic PDF
-        </button>
-
-        <button
-          className={styles.card}
-          onClick={handleOpenGmailModal}
-          type="button"
-        >
-          Gmail
-        </button>
-
-        <button
-          className={styles.card}
-          onClick={handleOpenGiftMdModal}
-          type="button"
-        >
-          ギフトMD処理
-        </button>
-
-        <button
-          className={styles.card}
-          onClick={handleResetStatuses}
-          type="button"
-        >
-          ステータス全リセット
-        </button>
-
-        <button
-          className={styles.card}
-          onClick={handleOpenStatusSyncModal}
-          type="button"
-        >
-          Status 引き継ぎ
-        </button>
-
-        <button
-          className={styles.card}
-          onClick={handleOpenOKIURL}
-          type="button"
-        >
-          OKI/Aqwo000292
-        </button>
+        {cards.map((card) => (
+          <button
+            key={card.id}
+            className={styles.card}
+            onClick={card.onClick}
+            type="button"
+          >
+            {card.label}
+          </button>
+        ))}
       </div>
     </div>
   );

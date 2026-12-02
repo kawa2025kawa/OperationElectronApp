@@ -1,6 +1,6 @@
 // src/renderer/features/other/components/modal/contents/pdfUpload/usePdfUploadModalContent.ts
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { FileDropZoneItem } from "@renderer/components/ui/fileDropZone/fileDropZoneTypes";
@@ -16,6 +16,11 @@ import { MODAL_TITLES } from "@renderer/types/modal";
 interface PdfMessage {
   text: string;
   type: "info" | "success" | "error" | "warning";
+}
+
+interface PdfSelectionState {
+  readonly files: FileDropZoneItem[];
+  readonly message: PdfMessage;
 }
 
 const PDF_UPLOAD_MESSAGES = {
@@ -36,23 +41,29 @@ const INITIAL_MESSAGE: PdfMessage = {
   type: "info",
 };
 
+const INITIAL_SELECTION_STATE: PdfSelectionState = {
+  files: [],
+  message: INITIAL_MESSAGE,
+};
+
 function isPdfFile(file: File): boolean {
   return (
     file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")
   );
 }
 
+function toCountMessage(count: number): PdfMessage {
+  return count === 0
+    ? INITIAL_MESSAGE
+    : { text: PDF_UPLOAD_MESSAGES.selectedCount(count), type: "info" };
+}
+
 export function usePdfUploadModalContent() {
-  const [files, setFiles] = useState<FileDropZoneItem[]>([]);
-  const [infoMessage, setInfoMessage] = useState<PdfMessage>(INITIAL_MESSAGE);
+  const [selection, setSelection] = useState<PdfSelectionState>(
+    INITIAL_SELECTION_STATE,
+  );
   const [isBusy, setIsBusy] = useState(false);
-
   const isBusyRef = useRef(false);
-  const filesRef = useRef(files);
-
-  useEffect(() => {
-    filesRef.current = files;
-  }, [files]);
 
   const runExclusive = useCallback(async (task: () => Promise<void>) => {
     if (isBusyRef.current) return;
@@ -101,45 +112,40 @@ export function usePdfUploadModalContent() {
       );
     }
 
-    setFiles((currentFiles) => {
-      const existingPaths = new Set(currentFiles.map((file) => file.path));
+    setSelection((current) => {
+      const existingPaths = new Set(current.files.map((file) => file.path));
       const newFiles = incomingFiles.filter((file) => {
         if (existingPaths.has(file.path)) return false;
         existingPaths.add(file.path);
         return true;
       });
 
-      const nextFiles = [...currentFiles, ...newFiles];
-      setInfoMessage(
+      const nextFiles = [...current.files, ...newFiles];
+      const nextMessage: PdfMessage =
         errorMessages.length > 0
           ? { text: errorMessages.join(" / "), type: "error" }
-          : nextFiles.length === 0
-            ? INITIAL_MESSAGE
-            : {
-                text: PDF_UPLOAD_MESSAGES.selectedCount(nextFiles.length),
-                type: "info",
-              },
-      );
+          : toCountMessage(nextFiles.length);
 
-      return nextFiles;
+      return { files: nextFiles, message: nextMessage };
     });
   }, []);
 
   const handleRenameFile = useCallback(
     (filePath: string, newName: string) =>
       runExclusive(async () => {
-        if (!filesRef.current.some((file) => file.path === filePath)) return;
+        if (!selection.files.some((file) => file.path === filePath)) return;
 
         try {
           const result = await systemIpcService.renameFile(filePath, newName);
 
-          setFiles((currentFiles) =>
-            currentFiles.map((file) =>
+          setSelection((current) => ({
+            ...current,
+            files: current.files.map((file) =>
               file.path === filePath
                 ? { ...file, name: newName, path: result.newPath }
                 : file,
             ),
-          );
+          }));
 
           toast.success(`ファイル名を「${newName}」に変更しました`);
         } catch (error: unknown) {
@@ -147,30 +153,31 @@ export function usePdfUploadModalContent() {
           toast.error(`リネーム失敗: ${toErrorMessage(error)}`);
         }
       }),
-    [runExclusive],
+    [runExclusive, selection.files],
   );
 
   const handleFileReorder = useCallback(
     (fromIndex: number, toIndex: number) => {
       if (isBusyRef.current) return;
 
-      setFiles((currentFiles) => {
+      setSelection((current) => {
+        const { files } = current;
         if (
           fromIndex < 0 ||
-          fromIndex >= currentFiles.length ||
+          fromIndex >= files.length ||
           toIndex < 0 ||
-          toIndex >= currentFiles.length ||
+          toIndex >= files.length ||
           fromIndex === toIndex
         ) {
-          return currentFiles;
+          return current;
         }
 
-        const nextFiles = [...currentFiles];
+        const nextFiles = [...files];
         const [movedFile] = nextFiles.splice(fromIndex, 1);
-        if (!movedFile) return currentFiles;
+        if (!movedFile) return current;
 
         nextFiles.splice(toIndex, 0, movedFile);
-        return nextFiles;
+        return { ...current, files: nextFiles };
       });
     },
     [],
@@ -179,32 +186,26 @@ export function usePdfUploadModalContent() {
   const handleRemoveFile = useCallback((index: number) => {
     if (isBusyRef.current) return;
 
-    setFiles((currentFiles) => {
-      if (index < 0 || index >= currentFiles.length) return currentFiles;
+    setSelection((current) => {
+      if (index < 0 || index >= current.files.length) return current;
 
-      const nextFiles = currentFiles.filter(
+      const nextFiles = current.files.filter(
         (_, fileIndex) => fileIndex !== index,
       );
 
-      setInfoMessage(
-        nextFiles.length === 0
-          ? INITIAL_MESSAGE
-          : {
-              text: PDF_UPLOAD_MESSAGES.selectedCount(nextFiles.length),
-              type: "info",
-            },
-      );
-
-      return nextFiles;
+      return {
+        files: nextFiles,
+        message: toCountMessage(nextFiles.length),
+      };
     });
   }, []);
 
   const handleExecuteUpload = useCallback(
     () =>
       runExclusive(async () => {
-        if (filesRef.current.length === 0) return;
+        if (selection.files.length === 0) return;
 
-        const filesToUpload = filesRef.current.map(({ path, name }) => ({
+        const filesToUpload = selection.files.map(({ path, name }) => ({
           path,
           name,
         }));
@@ -219,36 +220,41 @@ export function usePdfUploadModalContent() {
               }),
           );
 
-          setFiles([]);
-          setInfoMessage({
-            text: PDF_UPLOAD_MESSAGES.SUCCESS,
-            type: "success",
+          setSelection({
+            files: [],
+            message: {
+              text: PDF_UPLOAD_MESSAGES.SUCCESS,
+              type: "success",
+            },
           });
           toast.success(PDF_UPLOAD_MESSAGES.SUCCESS_TOAST);
         } catch (error: unknown) {
           const message = toErrorMessage(error);
           console.error("[PdfUpload] upload failed:", error);
-          setInfoMessage({
-            text: `${PDF_UPLOAD_MESSAGES.FAILED_PREFIX}${message}`,
-            type: "error",
-          });
+          setSelection((current) => ({
+            ...current,
+            message: {
+              text: `${PDF_UPLOAD_MESSAGES.FAILED_PREFIX}${message}`,
+              type: "error",
+            },
+          }));
           toast.error(message);
         }
       }),
-    [runExclusive],
+    [runExclusive, selection.files],
   );
 
   useModalFooterSync({
-    message: infoMessage,
+    message: selection.message,
     isProcessing: isBusy,
     isCancelDisabled: isBusy,
     executeLabel: isBusy ? "アップロード中..." : "アップロード実行",
-    isExecuteDisabled: files.length === 0 || isBusy,
+    isExecuteDisabled: selection.files.length === 0 || isBusy,
     onExecute: handleExecuteUpload,
   });
 
   return {
-    files,
+    files: selection.files,
     isBusy,
     addPdfFiles,
     handleRenameFile,

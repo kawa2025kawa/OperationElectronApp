@@ -4,11 +4,12 @@ import { create } from "zustand";
 import { useAppStore } from "@renderer/store";
 import {
   JOB_STATUS,
-  WORK_TYPE,
   type JobStatus,
   type OperationStatusState,
   type OperationViewItem,
 } from "@shared/types/operation/operationTypes";
+import { ALL_VIEW_MODES } from "@shared/types/registry/viewDefinition";
+import { isAutoWorkType } from "@shared/utils/sharedUtils";
 
 type ToastType = "error" | "warning";
 
@@ -39,6 +40,15 @@ interface PollingToastState {
   markPollingCycleCompleted: () => void;
   resetToastState: () => void;
 }
+
+const cloneSetWith = <T>(
+  source: ReadonlySet<T>,
+  mutate: (next: Set<T>) => void,
+): Set<T> => {
+  const next = new Set(source);
+  mutate(next);
+  return next;
+};
 
 export const usePollingToastStore = create<PollingToastState>()((set, get) => ({
   toasts: [],
@@ -76,26 +86,28 @@ export const usePollingToastStore = create<PollingToastState>()((set, get) => ({
 
   setPrevStatus: (kanriNo, status) => {
     set((state) => {
-      const nextMap = new Map(state.prevStatusMap);
-      nextMap.set(kanriNo, status);
-      return { prevStatusMap: nextMap };
+      const prevStatusMap = new Map(state.prevStatusMap);
+      prevStatusMap.set(kanriNo, status);
+      return { prevStatusMap };
     });
   },
 
   addManualExecuting: (kanriNo) => {
-    set((state) => {
-      const nextSet = new Set(state.manualExecutingKanriNos);
-      nextSet.add(kanriNo);
-      return { manualExecutingKanriNos: nextSet };
-    });
+    set((state) => ({
+      manualExecutingKanriNos: cloneSetWith(
+        state.manualExecutingKanriNos,
+        (next) => next.add(kanriNo),
+      ),
+    }));
   },
 
   removeManualExecuting: (kanriNo) => {
-    set((state) => {
-      const nextSet = new Set(state.manualExecutingKanriNos);
-      nextSet.delete(kanriNo);
-      return { manualExecutingKanriNos: nextSet };
-    });
+    set((state) => ({
+      manualExecutingKanriNos: cloneSetWith(
+        state.manualExecutingKanriNos,
+        (next) => next.delete(kanriNo),
+      ),
+    }));
   },
 
   isManualExecuting: (kanriNo) => get().manualExecutingKanriNos.has(kanriNo),
@@ -129,13 +141,17 @@ function mapStatusToToastType(status: JobStatus): ToastType | null {
 
 function findOperationRow(kanriNo: string): OperationViewItem | undefined {
   const state = useAppStore.getState();
-  const allRows = [
-    ...state.tableRows,
-    ...state.tableRowsByMode.operation,
-    ...state.tableRowsByMode.irregular,
-    ...state.tableRowsByMode.today,
+  const candidates: ReadonlyArray<readonly OperationViewItem[]> = [
+    state.tableRows,
+    ...ALL_VIEW_MODES.map((mode) => state.tableRowsByMode[mode]),
   ];
-  return allRows.find((row) => row.kanriNo?.trim() === kanriNo);
+
+  for (const rows of candidates) {
+    const found = rows.find((row) => row.kanriNo?.trim() === kanriNo);
+    if (found) return found;
+  }
+
+  return undefined;
 }
 
 export function handleStatusToastNotification(
@@ -143,29 +159,20 @@ export function handleStatusToastNotification(
 ): void {
   const kanriNo = update.kanriNo?.trim();
   const { status } = update;
-  if (!kanriNo || !status) return;
-
-  if (!useAppStore.getState().isPolling) return;
+  if (!kanriNo || !status || !useAppStore.getState().isPolling) return;
 
   const toastStore = usePollingToastStore.getState();
   if (toastStore.isManualExecuting(kanriNo)) return;
 
   const row = findOperationRow(kanriNo);
-  if (!row) return;
+  if (!row || !isAutoWorkType(row.workType)) return;
 
-  const workType = row.workType?.trim();
-  if (workType !== WORK_TYPE.AUTO && workType !== WORK_TYPE.IMMEDIATE) return;
-
-  const prevStatus = toastStore.getPrevStatus(kanriNo);
-  if (prevStatus === status) return;
-
+  if (toastStore.getPrevStatus(kanriNo) === status) return;
   toastStore.setPrevStatus(kanriNo, status);
 
   const toastType = mapStatusToToastType(status);
   if (!toastType) return;
 
   const workName = row.workName?.trim() ?? "";
-  const message = workName ? `${kanriNo} : ${workName}` : kanriNo;
-
-  toastStore.addToast(message, toastType);
+  toastStore.addToast(workName ? `${kanriNo} : ${workName}` : kanriNo, toastType);
 }

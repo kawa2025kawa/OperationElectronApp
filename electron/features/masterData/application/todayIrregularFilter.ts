@@ -3,9 +3,8 @@
 import { TZDate } from "@date-fns/tz";
 import { format, getDaysInMonth, isValid } from "date-fns";
 import type { IrregularMaster } from "@shared/types/operation/operationTypes";
-import { cleanDashCell } from "@shared/utils/sharedUtils";
+import { cleanDashCell, JST_TIME_ZONE } from "@shared/utils/sharedUtils";
 
-const JST_TIME_ZONE = "Asia/Tokyo" as const;
 const WEEKDAY_JA = ["日", "月", "火", "水", "木", "金", "土"] as const;
 
 interface JstDateParts {

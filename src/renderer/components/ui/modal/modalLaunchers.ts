@@ -20,7 +20,7 @@ export type OpenGlobalModal = AppState["openGlobalModal"];
 /** Gmail 作成モーダルを開く */
 export function openGmailModal(openGlobalModal: OpenGlobalModal): void {
   openGlobalModal(createElement(GmailDraftContent), {
-    title: "Gmail",
+    title: MODAL_TITLES.GMAIL,
   });
 }
 
@@ -34,21 +34,21 @@ export function openPdfUploadModal(openGlobalModal: OpenGlobalModal): void {
 /** ギフトMD処理モーダルを開く */
 export function openGiftMdModal(openGlobalModal: OpenGlobalModal): void {
   openGlobalModal(createElement(GiftMdModalContent), {
-    title: "ギフトMD処理",
+    title: MODAL_TITLES.GIFT_MD,
   });
 }
 
 /** ステータス全リセットモーダルを開く */
 export function openResetStatusModal(openGlobalModal: OpenGlobalModal): void {
   openGlobalModal(createElement(ResetStatusModalContent), {
-    title: "ステータスの全リセット",
+    title: MODAL_TITLES.RESET_STATUS,
   });
 }
 
 /** Status 引き継ぎモーダルを開く */
 export function openStatusSyncModal(openGlobalModal: OpenGlobalModal): void {
   openGlobalModal(createElement(StatusSyncModalContent), {
-    title: "Status 引き継ぎ",
+    title: MODAL_TITLES.STATUS_SYNC,
   });
 }
 

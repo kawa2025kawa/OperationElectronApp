@@ -4,7 +4,11 @@ import type { StateCreator } from "zustand";
 
 import { usePollingToastStore } from "@renderer/components/ui/toast/pollingToastStore";
 import { operationService } from "@renderer/features/operation/service/operationService";
-import { VIEW_MODES, type ViewMode } from "@shared/types/registry/viewDefinition";
+import {
+  ALL_VIEW_MODES,
+  VIEW_MODES,
+  type ViewMode,
+} from "@shared/types/registry/viewDefinition";
 import type { AppState } from "@renderer/store";
 import type {
   OperationStatusNotification,
@@ -17,18 +21,10 @@ type OperationStatusUpdate = Pick<
   "kanriNo" | "status" | "comment"
 >;
 
-const ALL_VIEW_MODES: readonly ViewMode[] = [
-  VIEW_MODES.OPERATION,
-  VIEW_MODES.IRREGULAR,
-  VIEW_MODES.TODAY,
-];
-
 function createEmptyRowsByMode(): Record<ViewMode, OperationViewItem[]> {
-  return {
-    [VIEW_MODES.OPERATION]: [],
-    [VIEW_MODES.IRREGULAR]: [],
-    [VIEW_MODES.TODAY]: [],
-  };
+  return Object.fromEntries(
+    ALL_VIEW_MODES.map((mode) => [mode, []]),
+  ) as unknown as Record<ViewMode, OperationViewItem[]>;
 }
 
 /** 表示モードに対応する最新の行配列を取得する共通セレクタ */
@@ -64,6 +60,20 @@ export function selectMergedOperationAndTodayRows(
   }
 
   return merged;
+}
+
+/** サマリーフィルタ有無と表示モードに応じて表示対象の行配列を取得する共通セレクタ */
+export function selectActiveOperationRows(
+  state: Pick<
+    OperationStatusSlice,
+    "tableRows" | "tableRowsMode" | "tableRowsByMode"
+  >,
+  mode: ViewMode,
+  isSummaryFilterActive: boolean,
+): OperationViewItem[] {
+  return isSummaryFilterActive
+    ? selectMergedOperationAndTodayRows(state)
+    : selectRowsForMode(state, mode);
 }
 
 /** 行データに対してステータス通知の差分を適用する */
@@ -104,6 +114,16 @@ function forEachCachedRow(
       }
     }
   }
+}
+
+function applyActiveTableRows(
+  state: AppState,
+  mode: ViewMode,
+  rows: OperationViewItem[],
+): void {
+  state.tableRowsByMode[mode] = rows;
+  state.tableRows = state.tableRowsByMode[mode];
+  state.tableRowsMode = mode;
 }
 
 export interface OperationStatusSlice {
@@ -152,8 +172,7 @@ export const createOperationStatusSlice: StateCreator<
       const currentCache = get().tableRowsByMode[mode];
       if (!force && currentCache && currentCache.length > 0) {
         set((state) => {
-          state.tableRows = state.tableRowsByMode[mode];
-          state.tableRowsMode = mode;
+          applyActiveTableRows(state, mode, currentCache);
           state.isTableLoading = false;
         });
         return;
@@ -171,9 +190,7 @@ export const createOperationStatusSlice: StateCreator<
         }
 
         set((state) => {
-          state.tableRowsByMode[mode] = data;
-          state.tableRows = state.tableRowsByMode[mode];
-          state.tableRowsMode = mode;
+          applyActiveTableRows(state, mode, data);
         });
       } catch (error) {
         if (requestId === tableDataRequestId) {
@@ -219,10 +236,10 @@ export const createOperationStatusSlice: StateCreator<
 
         set((state) => {
           for (const { mode, data } of results) {
-            state.tableRowsByMode[mode] = data;
             if (state.currentMode === mode) {
-              state.tableRows = data;
-              state.tableRowsMode = mode;
+              applyActiveTableRows(state, mode, data);
+            } else {
+              state.tableRowsByMode[mode] = data;
             }
           }
         });

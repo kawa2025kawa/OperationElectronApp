@@ -9,13 +9,12 @@ import {
   NETWORK_HOSTS,
   getNetworkHostPath,
 } from "@electron/features/system/credentialStore";
-import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
-import {
-  resolveSingleInputFile,
-  runJobWithLogger,
-} from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
+import { resolveSingleInputFile } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
 import { withNetworkAuthRetry } from "@electron/features/operation/jobs/scripts/helpers/networkAuthHelper";
-import type { ScriptFilePath } from "@electron/features/operation/runners/scriptRunner";
+import type {
+  ScriptFilePath,
+  ScriptOutput,
+} from "@electron/features/operation/runners/scriptRunner";
 
 const CONFIG = {
   host: NETWORK_HOSTS.C0088150,
@@ -36,14 +35,31 @@ type JobResultData = {
 };
 
 /**
-- ギフトマスタエラーログからキーワードを抽出し、最新バックアップから対象行を翌日付で再作成する。
+ * ギフトマスタエラーログからキーワードを抽出し、最新バックアップから対象行を翌日付で再作成する。
  */
-export async function runJobE41(filePath?: ScriptFilePath): Promise<string> {
-  return runJobWithLogger("ファイル処理に失敗しました", async (logger) => {
-    const inputFilePath = await resolveSingleInputFile(filePath);
-    const result = await processGiftMasterError(inputFilePath);
-    return writeResultLog(logger, result);
-  });
+export async function runJobE41(
+  filePath?: ScriptFilePath,
+): Promise<ScriptOutput> {
+  const inputFilePath = await resolveSingleInputFile(filePath);
+  const result = await processGiftMasterError(inputFilePath);
+
+  return {
+    outcome: "success",
+    summary: CONFIG.completionMessage,
+    sections: [
+      { title: "入力ファイル", lines: [result.inputFilePath] },
+      { title: "参照バックアップ", lines: [result.backupFilePath] },
+      {
+        title: "抽出結果",
+        lines: [
+          `キーワード数 : ${result.keywordCount}件`,
+          `抽出レコード : ${result.extractedCount}件`,
+        ],
+      },
+      { title: "出力ファイル", lines: [result.outputFilePath] },
+    ],
+    data: result,
+  };
 }
 
 async function extractKeywords(filePath: string): Promise<Set<string>> {
@@ -158,21 +174,4 @@ async function processGiftMasterError(
     keywordCount: keywordSet.size,
     extractedCount: matchedLines.length,
   };
-}
-
-function writeResultLog(logger: JobLogger, result: JobResultData): string {
-  logger.section("入力ファイル");
-  logger.log(result.inputFilePath);
-
-  logger.section("参照バックアップ");
-  logger.log(result.backupFilePath);
-
-  logger.section("抽出結果");
-  logger.log(`キーワード数 : ${result.keywordCount}件`);
-  logger.log(`抽出レコード : ${result.extractedCount}件`);
-
-  logger.section("出力ファイル");
-  logger.log(result.outputFilePath);
-
-  return logger.complete(CONFIG.completionMessage);
 }

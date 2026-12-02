@@ -1,13 +1,16 @@
 // src/renderer/features/spreadSheet/shop/modal/shopModalConfig.ts
 
 import type {
-  PublicShop,
+  PrinterType,
+  PublicShopFieldKey,
   ShopResourceKey,
 } from "@shared/types/spreadsheet/spreadsheetTypes";
-import { SHOP_FIELD_LABELS } from "./shopFieldLabels";
+import {
+  SHOP_FIELD_LABELS,
+  SHOP_PRINTER_ITEM_LABELS,
+  SHOP_TR_ITEM_LABELS,
+} from "./shopFieldLabels";
 import type { TabGroupConfig } from "../../hooks/useSpreadSheetTabData";
-
-type PublicShopFieldKey = Exclude<keyof PublicShop, "availableResources">;
 
 export const SHOP_MODAL_CONSTANTS = {
   TAB_TITLES: {
@@ -28,47 +31,56 @@ export const SHOP_MODAL_CONSTANTS = {
 export const TERMINAL_TYPES = ["tr1", "tr2", "tr3", "tr4"] as const;
 
 export const TERMINAL_FIELDS = [
-  { suffix: "Name", label: "機器名" },
-  { suffix: "Ip", label: "IP" },
-  { suffix: "Model", label: "型番" },
-  { suffix: "LogicalName", label: "論理" },
-  { suffix: "PhysicalName", label: "物理" },
+  { suffix: "Name", label: SHOP_TR_ITEM_LABELS.Name },
+  { suffix: "Ip", label: SHOP_TR_ITEM_LABELS.Ip },
+  { suffix: "Model", label: SHOP_TR_ITEM_LABELS.Model },
+  { suffix: "LogicalName", label: SHOP_TR_ITEM_LABELS.LogicalName },
+  { suffix: "PhysicalName", label: SHOP_TR_ITEM_LABELS.PhysicalName },
 ] as const;
 
 export const TIME_RECORDER_IMAGE_ITEMS: readonly {
   key: ShopResourceKey;
   label: string;
 }[] = [
-  ...TERMINAL_TYPES.map((tr) => ({
-    key: `${tr}ImageUrl` as ShopResourceKey,
-    label: SHOP_FIELD_LABELS[`${tr}ImageUrl`],
-  })),
+  { key: "tr1ImageUrl", label: SHOP_FIELD_LABELS.tr1ImageUrl },
+  { key: "tr2ImageUrl", label: SHOP_FIELD_LABELS.tr2ImageUrl },
+  { key: "tr3ImageUrl", label: SHOP_FIELD_LABELS.tr3ImageUrl },
+  { key: "tr4ImageUrl", label: SHOP_FIELD_LABELS.tr4ImageUrl },
   { key: "hubImageUrl", label: SHOP_FIELD_LABELS.hubImageUrl },
   { key: "outletImageUrl", label: SHOP_FIELD_LABELS.outletImageUrl },
 ];
 
 const createPrinterGroup = (
   title: string,
-  type: "K" | "B" | "O",
+  type: PrinterType,
 ): TabGroupConfig<PublicShopFieldKey> => ({
   title,
   items: [
-    { key: `printerModel${type}`, label: "機種名" },
-    { key: `printerSerialNumber${type}`, label: "シリアル" },
-    { key: `printerPhone${type}`, label: "連絡先" },
-    { key: `printerHolidayPhone${type}`, label: "休日連絡先" },
-    { key: `printerContractId${type}`, label: "土日祝契約ID" },
+    { key: `printerModel${type}`, label: SHOP_PRINTER_ITEM_LABELS.Model },
+    {
+      key: `printerSerialNumber${type}`,
+      label: SHOP_PRINTER_ITEM_LABELS.SerialNumber,
+    },
+    { key: `printerPhone${type}`, label: SHOP_PRINTER_ITEM_LABELS.Phone },
+    {
+      key: `printerHolidayPhone${type}`,
+      label: SHOP_PRINTER_ITEM_LABELS.HolidayPhone,
+    },
+    {
+      key: `printerContractId${type}`,
+      label: SHOP_PRINTER_ITEM_LABELS.ContractId,
+    },
   ],
 });
 
-const createFieldItems = (keys: readonly PublicShopFieldKey[]) =>
+const toTabItems = (keys: readonly PublicShopFieldKey[]) =>
   keys.map((key) => ({ key, label: SHOP_FIELD_LABELS[key] }));
 
 export const SHOP_MODAL_GROUPS: readonly TabGroupConfig<PublicShopFieldKey>[] =
   [
     {
       title: SHOP_MODAL_CONSTANTS.TAB_TITLES.BASIC,
-      items: createFieldItems([
+      items: toTabItems([
         "openTime",
         "closeTime",
         "phoneNumber",
@@ -79,7 +91,7 @@ export const SHOP_MODAL_GROUPS: readonly TabGroupConfig<PublicShopFieldKey>[] =
     },
     {
       title: SHOP_MODAL_CONSTANTS.TAB_TITLES.STAFF,
-      items: createFieldItems([
+      items: toTabItems([
         "storeManagerName",
         "assistantManagerName1",
         "assistantManagerName2",
@@ -93,13 +105,28 @@ export const SHOP_MODAL_GROUPS: readonly TabGroupConfig<PublicShopFieldKey>[] =
     createPrinterGroup(SHOP_MODAL_CONSTANTS.TAB_TITLES.PRINTER_O, "O"),
     {
       title: SHOP_MODAL_CONSTANTS.TAB_TITLES.TIME_RECORDER,
-      items: createFieldItems([
+      items: toTabItems([
         "deviceCount",
-        ...TERMINAL_TYPES.flatMap((tr) =>
-          TERMINAL_FIELDS.map(
-            ({ suffix }) => `${tr}${suffix}` as PublicShopFieldKey,
-          ),
-        ),
+        "tr1Name",
+        "tr1Ip",
+        "tr1Model",
+        "tr1LogicalName",
+        "tr1PhysicalName",
+        "tr2Name",
+        "tr2Ip",
+        "tr2Model",
+        "tr2LogicalName",
+        "tr2PhysicalName",
+        "tr3Name",
+        "tr3Ip",
+        "tr3Model",
+        "tr3LogicalName",
+        "tr3PhysicalName",
+        "tr4Name",
+        "tr4Ip",
+        "tr4Model",
+        "tr4LogicalName",
+        "tr4PhysicalName",
         "comment",
       ]),
     },

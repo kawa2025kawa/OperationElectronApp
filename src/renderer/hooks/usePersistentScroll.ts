@@ -37,6 +37,15 @@ interface LatestRefs {
 const isZeroScroll = (element: HTMLElement): boolean =>
   element.scrollTop === 0 && element.scrollLeft === 0;
 
+const isElementVisible = (element: HTMLElement): boolean =>
+  element.clientHeight > 0 || element.clientWidth > 0;
+
+const canSyncScroll = (state: {
+  canRestore: boolean;
+  isActive: boolean;
+  isFiltered: boolean;
+}): boolean => state.canRestore && state.isActive && !state.isFiltered;
+
 const cancelFrame = (frameId: { current: number | null }): void => {
   if (frameId.current === null) return;
   cancelAnimationFrame(frameId.current);
@@ -56,9 +65,7 @@ export function usePersistentScroll<
 }: UsePersistentScrollOptions) {
   const containerRef = useRef<TElement | null>(null);
   const rafSaveIdRef = useRef<number | null>(null);
-  const rafRestoreIdRef = useRef<number | null>(null);
-  const rafRestoreSecondIdRef = useRef<number | null>(null);
-  const rafRestoreReleaseIdRef = useRef<number | null>(null);
+  const cancelRestoreRef = useRef<(() => void) | null>(null);
   const isRestoringRef = useRef(false);
   const lastKnownPositionRef = useRef<Record<string, ScrollPosition>>({});
 
@@ -83,6 +90,11 @@ export function usePersistentScroll<
     onAfterRestore,
   };
 
+  const cancelRestoreFrames = useCallback(() => {
+    cancelRestoreRef.current?.();
+    cancelRestoreRef.current = null;
+  }, []);
+
   // 非アクティブ化（display: none）になる前に、現在確定しているスクロール位置をストアへ退避
   useLayoutEffect(() => {
     if (!isActive && canRestore && !isFiltered) {
@@ -93,12 +105,6 @@ export function usePersistentScroll<
       }
     }
   }, [isActive, canRestore, isFiltered, scrollKey, setScrollPosition]);
-
-  const cancelRestoreFrames = useCallback(() => {
-    cancelFrame(rafRestoreIdRef);
-    cancelFrame(rafRestoreSecondIdRef);
-    cancelFrame(rafRestoreReleaseIdRef);
-  }, []);
 
   const applyScrollPosition = useCallback(
     (container: TElement, targetTop: number, targetLeft: number) => {
@@ -116,7 +122,9 @@ export function usePersistentScroll<
 
   const restorePosition = useCallback(() => {
     const container = containerRef.current;
-    if (!container || !canRestore || !isActive || isFiltered) return;
+    if (!container || !canSyncScroll({ canRestore, isActive, isFiltered })) {
+      return;
+    }
 
     const saved =
       useAppStore.getState().scrollPositions[scrollKey] ??
@@ -128,22 +136,37 @@ export function usePersistentScroll<
     cancelRestoreFrames();
     isRestoringRef.current = true;
 
-    // 1段階目: ブラウザの次フレームで即座に適用
-    rafRestoreIdRef.current = requestAnimationFrame(() => {
-      rafRestoreIdRef.current = null;
+    let cancelled = false;
+    let activeFrameId: number | null = null;
 
-      const currentContainer = containerRef.current;
-      if (!currentContainer || !latestRef.current.isActive) {
+    cancelRestoreRef.current = () => {
+      cancelled = true;
+      if (activeFrameId !== null) {
+        cancelAnimationFrame(activeFrameId);
+        activeFrameId = null;
+      }
+    };
+
+    const scheduleStep = (step: () => void) => {
+      activeFrameId = requestAnimationFrame(() => {
+        activeFrameId = null;
+        if (cancelled) return;
+        step();
+      });
+    };
+
+    // 1段階目: ブラウザの次フレームで即座に適用
+    scheduleStep(() => {
+      const firstContainer = containerRef.current;
+      if (!firstContainer || !latestRef.current.isActive) {
         isRestoringRef.current = false;
         return;
       }
 
-      applyScrollPosition(currentContainer, targetTop, targetLeft);
+      applyScrollPosition(firstContainer, targetTop, targetLeft);
 
       // 2段階目: display: none 解除後の ResizeObserver / 仮想リスト高さ再計算完了後に再確定
-      rafRestoreSecondIdRef.current = requestAnimationFrame(() => {
-        rafRestoreSecondIdRef.current = null;
-
+      scheduleStep(() => {
         const secondContainer = containerRef.current;
         if (!secondContainer || !latestRef.current.isActive) {
           isRestoringRef.current = false;
@@ -156,9 +179,9 @@ export function usePersistentScroll<
           left: secondContainer.scrollLeft,
         };
 
-        rafRestoreReleaseIdRef.current = requestAnimationFrame(() => {
-          rafRestoreReleaseIdRef.current = null;
+        scheduleStep(() => {
           isRestoringRef.current = false;
+          cancelRestoreRef.current = null;
         });
       });
     });
@@ -172,7 +195,7 @@ export function usePersistentScroll<
   ]);
 
   useLayoutEffect(() => {
-    if (!canRestore || !isActive || isFiltered) {
+    if (!canSyncScroll({ canRestore, isActive, isFiltered })) {
       cancelRestoreFrames();
       isRestoringRef.current = false;
       return;
@@ -191,29 +214,24 @@ export function usePersistentScroll<
 
   const handleScroll = useCallback(() => {
     const container = containerRef.current;
-    if (!container) return;
-
     const latest = latestRef.current;
-    if (!latest.isActive) return;
+    if (!container || !latest.isActive) return;
 
     latest.onHorizontalSync?.(container.scrollLeft);
 
-    if (!latest.canRestore || latest.isFiltered || isRestoringRef.current) {
-      return;
-    }
-
-    // display: none 切り替え等で要素のレイアウト高さが 0 の間は無視する
-    if (container.clientHeight === 0 && container.clientWidth === 0) {
+    if (
+      !canSyncScroll(latest) ||
+      isRestoringRef.current ||
+      !isElementVisible(container)
+    ) {
       return;
     }
 
     const targetKey = latest.scrollKey;
-    const nextPos: ScrollPosition = {
+    lastKnownPositionRef.current[targetKey] = {
       top: container.scrollTop,
       left: container.scrollLeft,
     };
-
-    lastKnownPositionRef.current[targetKey] = nextPos;
     cancelFrame(rafSaveIdRef);
 
     rafSaveIdRef.current = requestAnimationFrame(() => {
@@ -223,18 +241,10 @@ export function usePersistentScroll<
       const current = latestRef.current;
       if (
         !currentContainer ||
-        !current.isActive ||
-        !current.canRestore ||
-        current.isFiltered ||
+        !canSyncScroll(current) ||
         current.scrollKey !== targetKey ||
-        isRestoringRef.current
-      ) {
-        return;
-      }
-
-      if (
-        currentContainer.clientHeight === 0 &&
-        currentContainer.clientWidth === 0
+        isRestoringRef.current ||
+        !isElementVisible(currentContainer)
       ) {
         return;
       }

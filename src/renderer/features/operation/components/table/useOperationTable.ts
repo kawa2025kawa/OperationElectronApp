@@ -20,10 +20,7 @@ import { useIsViewActive } from "@renderer/layout/MainView";
 import { VIEW_MODES } from "@renderer/registry/appRegistry";
 import { createRegistryGlobalFilter } from "@renderer/features/table/utils/tableSearchUtils";
 import { useAppStore } from "@renderer/store";
-import {
-  selectMergedOperationAndTodayRows,
-  selectRowsForMode,
-} from "@renderer/store/slices/operationStatusSlice";
+import { selectActiveOperationRows } from "@renderer/store/slices/operationStatusSlice";
 import {
   JOB_STATUS,
   type OperationViewItem,
@@ -101,27 +98,21 @@ export function useOperationTable() {
 
   const rows = useMemo(
     () =>
-      isSummaryFilterActive
-        ? selectMergedOperationAndTodayRows({
-            tableRows,
-            tableRowsMode,
-            tableRowsByMode,
-          })
-        : selectRowsForMode(
-            { tableRows, tableRowsMode, tableRowsByMode },
-            currentMode,
-          ),
+      selectActiveOperationRows(
+        { tableRows, tableRowsMode, tableRowsByMode },
+        currentMode,
+        isSummaryFilterActive,
+      ),
     [
-      isSummaryFilterActive,
       tableRows,
       tableRowsMode,
       tableRowsByMode,
       currentMode,
+      isSummaryFilterActive,
     ],
   );
 
-  const isFiltered =
-    Boolean(deferredSearchTerm) || isSummaryFilterActive;
+  const isFiltered = Boolean(deferredSearchTerm) || isSummaryFilterActive;
 
   const isSwitchingMode =
     isLoading ||

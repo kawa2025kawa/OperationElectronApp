@@ -4,17 +4,15 @@ import path from "node:path";
 import fs from "fs-extra";
 import ExcelJS from "exceljs";
 import { subMonths } from "date-fns";
-import type { JobResult } from "@shared/types/operation/operationTypes";
 
-import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
 import {
   assertPathNotExists,
   createZipArchive,
   directoryExists,
   getDateKey,
   resolveInputPaths,
-  runJobWithLogger,
 } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
+import type { ScriptOutput } from "@electron/features/operation/runners/scriptRunner";
 
 const CONFIG = {
   tanpinPrefix: "ＴＶ売上",
@@ -35,84 +33,91 @@ type ProcessedFile = {
   fileType: E14FileType;
 };
 
-type JobResultData = {
-  targetMonth: string;
-  processedFiles: ProcessedFile[];
-  outputZipPath: string;
-};
-
 /**
  * ベルクTV売上（単品売上・部門別売上）Excelファイルを加工し、ZIPアーカイブを作成する。
  */
 export async function runJobE14(
   inputFilePath?: string | string[],
-): Promise<JobResult> {
-  return runJobWithLogger("ファイル処理に失敗しました", async (logger) => {
-    const inputPaths = resolveInputPaths(inputFilePath);
+): Promise<ScriptOutput> {
+  const inputPaths = resolveInputPaths(inputFilePath);
 
-    if (inputPaths.length === 0) {
-      throw logger.fail(
-        "入力ファイルが指定されていません。対象のファイルをドロップしてください。",
-      );
-    }
+  if (inputPaths.length === 0) {
+    throw new Error(
+      "入力ファイルが指定されていません。対象のファイルをドロップしてください。",
+    );
+  }
 
-    const baseDir = path.dirname(inputPaths[0]);
-    const targetMonth = getDateKey(subMonths(new Date(), 1), "yyyyMM");
-    const zipPrefix = `${targetMonth}${CONFIG.outputFolderSuffix}`;
-    const outputFolderPath = path.join(baseDir, zipPrefix);
-    const expectedZipPath = path.join(
-      baseDir,
-      `${zipPrefix}_${getDateKey()}.zip`,
+  const baseDir = path.dirname(inputPaths[0]);
+  const targetMonth = getDateKey(subMonths(new Date(), 1), "yyyyMM");
+  const zipPrefix = `${targetMonth}${CONFIG.outputFolderSuffix}`;
+  const outputFolderPath = path.join(baseDir, zipPrefix);
+  const expectedZipPath = path.join(
+    baseDir,
+    `${zipPrefix}_${getDateKey()}.zip`,
+  );
+
+  try {
+    await assertPathNotExists(
+      outputFolderPath,
+      `既にフォルダが存在します。\n${outputFolderPath}\nフォルダを削除後、再度実施して下さい。`,
+    );
+    await assertPathNotExists(
+      expectedZipPath,
+      `既にZIPファイルが存在します。\n${expectedZipPath}\nZIPファイルを削除後、再度実施して下さい。`,
     );
 
-    try {
-      await assertPathNotExists(
-        outputFolderPath,
-        `既にフォルダが存在します。\n${outputFolderPath}\nフォルダを削除後、再度実施して下さい。`,
+    await fs.ensureDir(outputFolderPath);
+
+    const processedFiles = await processAllFiles(
+      inputPaths,
+      outputFolderPath,
+      targetMonth,
+    );
+
+    if (processedFiles.length === 0) {
+      throw new Error(
+        "対象のファイル（ＴＶ売上 / 05 部門別売上）が含まれていません。",
       );
-      await assertPathNotExists(
-        expectedZipPath,
-        `既にZIPファイルが存在します。\n${expectedZipPath}\nZIPファイルを削除後、再度実施して下さい。`,
-      );
-
-      await fs.ensureDir(outputFolderPath);
-
-      const processedFiles = await processAllFiles(
-        inputPaths,
-        outputFolderPath,
-        targetMonth,
-      );
-
-      if (processedFiles.length === 0) {
-        throw new Error(
-          "対象のファイル（ＴＶ売上 / 05 部門別売上）が含まれていません。",
-        );
-      }
-
-      const outputZipPath = await createZipArchive({
-        filePaths: processedFiles.map((file) => file.outputPath),
-        outputDir: baseDir,
-        zipPrefix,
-        appendDateSuffix: false,
-      });
-
-      if (!outputZipPath) {
-        throw new Error("ZIPアーカイブの作成に失敗しました。");
-      }
-
-      const result: JobResultData = {
-        targetMonth,
-        processedFiles,
-        outputZipPath,
-      };
-
-      return writeResultLog(logger, result);
-    } finally {
-      if (await directoryExists(outputFolderPath)) {
-        await fs.remove(outputFolderPath);
-      }
     }
-  });
+
+    const outputZipPath = await createZipArchive({
+      filePaths: processedFiles.map((file) => file.outputPath),
+      outputDir: baseDir,
+      zipPrefix,
+      appendDateSuffix: false,
+    });
+
+    if (!outputZipPath) {
+      throw new Error("ZIPアーカイブの作成に失敗しました。");
+    }
+
+    return {
+      outcome: "success",
+      summary: "正常終了",
+      sections: [
+        { title: "対象年月", lines: [targetMonth] },
+        {
+          title: "加工完了ファイル",
+          lines: processedFiles.map((file) => {
+            const label =
+              file.fileType === "tanpin" ? "単品売上" : "部門別売上";
+            return `[${label}] ${file.sourceFileName} -> ${path.basename(file.outputPath)}`;
+          }),
+        },
+        { title: "出力ZIP", lines: [outputZipPath] },
+      ],
+      artifacts: [
+        {
+          name: path.basename(outputZipPath),
+          path: outputZipPath,
+        },
+      ],
+    };
+  } finally {
+    if (await directoryExists(outputFolderPath)) {
+      await fs.remove(outputFolderPath);
+    }
+  }
 }
 
 function getFileType(fileName: string): E14FileType | null {
@@ -240,30 +245,4 @@ async function processTanpin(
   worksheet.getCell("B1").value = "商品名";
 
   await saveWorkbook(workbook, outputPath);
-}
-
-function writeResultLog(logger: JobLogger, result: JobResultData): JobResult {
-  logger.section("対象年月");
-  logger.log(result.targetMonth);
-
-  logger.section("加工完了ファイル");
-  for (const file of result.processedFiles) {
-    const label = file.fileType === "tanpin" ? "単品売上" : "部門別売上";
-    logger.log(
-      `[${label}] ${file.sourceFileName} -> ${path.basename(file.outputPath)}`,
-    );
-  }
-
-  logger.section("出力ZIP");
-  logger.log(result.outputZipPath);
-
-  return {
-    message: logger.complete("正常終了"),
-    artifacts: [
-      {
-        name: path.basename(result.outputZipPath),
-        path: result.outputZipPath,
-      },
-    ],
-  };
 }

@@ -3,24 +3,23 @@
 import path from "node:path";
 import ExcelJS from "exceljs";
 
-import { JobLogger } from "@electron/features/operation/jobs/scripts/helpers/jobLogger";
 import {
   findFilesByKeywords,
   resolveInputPaths,
-  runJobWithLogger,
 } from "@electron/features/operation/jobs/scripts/helpers/jobRunnerHelper";
 import {
   aggregateCsvAmountByStore,
+  compareStoreBudgets,
   extractCellText,
+  formatBudgetComparisonLines,
   formatSignedYen,
   formatYen,
   normalizeStoreCode,
   parseRealYosanAmount,
+  type StoreBudgetBaseEntry,
 } from "@electron/features/operation/jobs/scripts/helpers/csvUtils";
-import {
-  formatAlignedColumns,
-  formatStoreDisplayLabel,
-} from "@electron/features/operation/jobs/scripts/helpers/logFormatHelper";
+import { formatStoreDisplayLabel } from "@electron/features/operation/jobs/scripts/helpers/logFormatHelper";
+import type { ScriptOutput } from "@electron/features/operation/runners/scriptRunner";
 
 const CONFIG = {
   realYosanKeyword: "リアル予算",
@@ -36,13 +35,7 @@ const CONFIG = {
   completionMessage: "予算集計完了",
 } as const;
 
-type RealYosanEntry = {
-  storeCode: string;
-  displayLabel: string;
-  amount: number;
-};
-
-type RealYosanMap = Map<string, RealYosanEntry>;
+type RealYosanMap = Map<string, StoreBudgetBaseEntry>;
 
 type StoreComparison = {
   storeCode: string;
@@ -66,16 +59,58 @@ type JobResultData = {
 };
 
 /**
-- リアル予算（Excel）と MD予算（MEIS0120 CSV）を集計し、店舗別および全体の予算差異を算出・確認する。
+ * リアル予算（Excel）と MD予算（MEIS0120 CSV）を集計し、店舗別および全体の予算差異を算出・確認する。
  */
 export async function runJobE29(
   inputFilePath?: string | string[],
-): Promise<string> {
-  return runJobWithLogger("ファイル処理に失敗しました", async (logger) => {
-    const inputPaths = resolveInputPaths(inputFilePath);
-    const result = await aggregateBudgets(inputPaths);
-    return writeResultLog(logger, result);
-  });
+): Promise<ScriptOutput> {
+  const inputPaths = resolveInputPaths(inputFilePath);
+  const result = await aggregateBudgets(inputPaths);
+
+  return {
+    outcome: "success",
+    summary: CONFIG.completionMessage,
+    sections: [
+      {
+        title: "入力ファイル",
+        lines: [
+          `リアル予算 : ${path.basename(result.realYosanPath)}`,
+          `MEIS0120   : ${path.basename(result.meis0120Path)}`,
+        ],
+      },
+      {
+        title: "集計店舗数",
+        lines: [
+          `リアル予算 : ${result.realStoreCount}件`,
+          `MD予算     : ${result.meisStoreCount}件`,
+          `突合対象   : ${result.matchedCount}件 (対象外: ${result.ignoredCount}件)`,
+        ],
+      },
+      {
+        title: "集計結果",
+        lines: [
+          `リアル予算計 : ${formatYen(result.totalRealAmount)}`,
+          `MD予算計     : ${formatYen(result.totalMeisAmount)}`,
+          `差分         : ${formatSignedYen(result.totalDiff)}`,
+        ],
+      },
+      {
+        title: "店舗別明細",
+        lines: formatBudgetComparisonLines(
+          result.comparisons.map((item) => ({
+            storeCode: item.storeCode,
+            displayLabel: item.displayLabel,
+            primaryAmount: item.realAmount,
+            secondaryAmount: item.meisAmount,
+            diff: item.diff,
+          })),
+          "リアル",
+          "MD",
+        ),
+      },
+    ],
+    data: result,
+  };
 }
 
 function assertFileExtension(filePath: string, expectedExt: string): void {
@@ -116,59 +151,29 @@ async function aggregateBudgets(inputPaths: string[]): Promise<JobResultData> {
     ),
   ]);
 
-  let matchedCount = 0;
-  let ignoredCount = 0;
-  let totalRealAmount = 0;
-  let totalMeisAmount = 0;
-
-  const comparisons: StoreComparison[] = [];
-  const sortedCodes = [...realYosanMap.keys()].sort(
-    (a, b) => Number(a) - Number(b),
+  const summary = compareStoreBudgets(
+    realYosanMap,
+    meisYosanMap,
+    "突合可能な店舗が0件でした。Excelの店舗コード形式またはファイル内容を確認してください。",
   );
-
-  for (const storeCode of sortedCodes) {
-    const realEntry = realYosanMap.get(storeCode)!;
-
-    if (!meisYosanMap.has(storeCode)) {
-      ignoredCount++;
-      continue;
-    }
-
-    const meisAmount = meisYosanMap.get(storeCode)!;
-    const diff = realEntry.amount - meisAmount;
-
-    matchedCount++;
-    totalRealAmount += realEntry.amount;
-    totalMeisAmount += meisAmount;
-
-    comparisons.push({
-      storeCode,
-      displayLabel: realEntry.displayLabel,
-      realAmount: realEntry.amount,
-      meisAmount,
-      diff,
-    });
-  }
-
-  if (matchedCount === 0) {
-    throw new Error(
-      "突合可能な店舗が0件でした。Excelの店舗コード形式またはファイル内容を確認してください。",
-    );
-  }
-
-  const totalDiff = totalRealAmount - totalMeisAmount;
 
   return {
     realYosanPath,
     meis0120Path,
     realStoreCount: realYosanMap.size,
     meisStoreCount: meisYosanMap.size,
-    matchedCount,
-    ignoredCount,
-    totalRealAmount,
-    totalMeisAmount,
-    totalDiff,
-    comparisons,
+    matchedCount: summary.matchedCount,
+    ignoredCount: summary.ignoredCount,
+    totalRealAmount: summary.totalPrimaryAmount,
+    totalMeisAmount: summary.totalSecondaryAmount,
+    totalDiff: summary.totalDiff,
+    comparisons: summary.comparisons.map((item) => ({
+      storeCode: item.storeCode,
+      displayLabel: item.displayLabel,
+      realAmount: item.primaryAmount,
+      meisAmount: item.secondaryAmount,
+      diff: item.diff,
+    })),
   };
 }
 
@@ -237,53 +242,4 @@ async function parseRealYosan(filePath: string): Promise<RealYosanMap> {
   });
 
   return result;
-}
-
-function writeResultLog(logger: JobLogger, result: JobResultData): string {
-  logger.section("入力ファイル");
-  logger.log(`リアル予算 : ${path.basename(result.realYosanPath)}`);
-  logger.log(`MEIS0120   : ${path.basename(result.meis0120Path)}`);
-
-  logger.section("集計店舗数");
-  logger.log(`リアル予算 : ${result.realStoreCount}件`);
-  logger.log(`MD予算     : ${result.meisStoreCount}件`);
-  logger.log(
-    `突合対象   : ${result.matchedCount}件 (対象外: ${result.ignoredCount}件)`,
-  );
-
-  logger.section("集計結果");
-  logger.log(`リアル予算計 : ${formatYen(result.totalRealAmount)}`);
-  logger.log(`MD予算計     : ${formatYen(result.totalMeisAmount)}`);
-  logger.log(`差分         : ${formatSignedYen(result.totalDiff)}`);
-
-  logger.section("店舗別明細");
-  const lines = formatAlignedColumns(result.comparisons, [
-    {
-      prefix: "店舗[",
-      getValue: (item) => item.displayLabel,
-      align: "left",
-      suffix: "]",
-    },
-    {
-      prefix: "リアル: ",
-      getValue: (item) => formatYen(item.realAmount),
-      align: "right",
-    },
-    {
-      prefix: "MD: ",
-      getValue: (item) => formatYen(item.meisAmount),
-      align: "right",
-    },
-    {
-      prefix: "差: ",
-      getValue: (item) => formatSignedYen(item.diff),
-      align: "right",
-    },
-  ]);
-
-  for (const line of lines) {
-    logger.log(line);
-  }
-
-  return logger.complete(CONFIG.completionMessage);
 }
