@@ -16,13 +16,17 @@ import {
 import {
   deleteAllStatuses,
   ensureOperationInitialized,
-  getActiveFlags,
   initializeStatuses,
   registerOperationTargets,
   resetOperationStatuses,
+} from "@electron/features/operation/application/statusLifecycleService";
+import {
+  getActiveFlags,
+} from "@electron/features/operation/application/statusState";
+import {
   updateManualStatus,
   updateOperationActiveFlags,
-} from "@electron/features/operation/application/statusManager";
+} from "@electron/features/operation/application/statusUpdater";
 import {
   loadStatusesFromSpreadsheet,
   previewStatusSyncFromSpreadsheet,

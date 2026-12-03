@@ -20,8 +20,17 @@ const PROFILE_LABELS = {
   EXTENSION: "内線",
   MOBILE_SHORT: "短縮",
   MOBILE: "携帯",
-  SCHEDULE_LINK: "Schedulelink",
+  SCHEDULE_SUB: "Schedule",
 } as const;
+
+const GOOGLE_LETTERS = [
+  { char: "G", tone: "blue" },
+  { char: "o", tone: "red" },
+  { char: "o", tone: "yellow" },
+  { char: "g", tone: "blue" },
+  { char: "l", tone: "green" },
+  { char: "e", tone: "red" },
+] as const;
 
 const CONTACT_FIELDS = [
   { key: "email", label: PROFILE_LABELS.EMAIL },
@@ -64,8 +73,21 @@ export const ScheduleModalContent: GlobalModalComponent<ScheduleModalContentProp
             ))}
           </div>
           {state.hasScheduleLink && (
-            <ActionButton onClick={actions.handleOpenSchedule}>
-              {PROFILE_LABELS.SCHEDULE_LINK}
+            <ActionButton
+              className={styles.scheduleButton}
+              onClick={actions.handleOpenSchedule}
+              aria-label="Google Schedule"
+            >
+              <span className={styles.googleBrandRow} aria-hidden="true">
+                {GOOGLE_LETTERS.map((item, idx) => (
+                  <span key={idx} className={styles.googleChar[item.tone]}>
+                    {item.char}
+                  </span>
+                ))}
+              </span>
+              <span className={styles.scheduleSubLabel}>
+                {PROFILE_LABELS.SCHEDULE_SUB}
+              </span>
             </ActionButton>
           )}
         </div>

@@ -7,8 +7,10 @@ import {
   getDependencyMasters,
   getDependencyStatuses,
   getStatus,
+} from "./statusState";
+import {
   updateStatus,
-} from "@electron/features/operation/application/statusManager";
+} from "./statusUpdater";
 import {
   checkJobDependencies,
   formatMissingKanriNos,

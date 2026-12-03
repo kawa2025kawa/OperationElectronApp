@@ -13,14 +13,18 @@ import {
   getScriptKeysForOperation,
 } from "@electron/features/operation/runners/scriptRunner";
 import {
+  registerOperationTargets,
+} from "./statusLifecycleService";
+import {
   getRegisteredTargets,
   getStatus,
   onReadyStatus,
-  recalculateAllStatuses,
-  registerOperationTargets,
-  updateStatus,
   type StatusTarget,
-} from "@electron/features/operation/application/statusManager";
+} from "./statusState";
+import {
+  recalculateAllStatuses,
+  updateStatus,
+} from "./statusUpdater";
 import {
   notifyPollingCycleCompleted,
   notifyPollingStateChanged,

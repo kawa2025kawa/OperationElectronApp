@@ -6,10 +6,12 @@ import {
   getDependencyStatuses,
   getStatus,
   getTargetByKanriNo,
+  type StatusTarget,
+} from "./statusState";
+import {
   recalculateTargetStatus,
   updateStatus,
-  type StatusTarget,
-} from "@electron/features/operation/application/statusManager";
+} from "./statusUpdater";
 import {
   isAutoWorkType,
   isManualStatusDecisionJobId,

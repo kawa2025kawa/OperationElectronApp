@@ -8,7 +8,7 @@ import { stopPolling } from "@electron/features/operation/application/operationS
 import {
   getStatuses,
   initializeActiveFlags,
-} from "@electron/features/operation/application/statusManager";
+} from "@electron/features/operation/application/statusState";
 import {
   flushPendingStatuses,
   persistStatusesImmediately,

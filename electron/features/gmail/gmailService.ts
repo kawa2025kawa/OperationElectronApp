@@ -3,7 +3,7 @@
 import { authService } from "@electron/features/auth/authService";
 import { googleApiGetJson } from "@electron/features/auth/googleApiClient";
 import type { GenerateDraftTemplateParams } from "@shared/types/electron/ipcTypes";
-import { createEmailTemplate } from "./templates/templateFactory";
+import { createEmailTemplate } from "./gmailTemplates";
 import {
   buildRawMessage,
   formatEmailAddresses,

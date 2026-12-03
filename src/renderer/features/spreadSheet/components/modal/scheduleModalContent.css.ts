@@ -26,7 +26,7 @@ export const contentContainer = style({
 
 export const profileCard = style({
   display: "flex",
-  alignItems: "center",
+  alignItems: "stretch",
   justifyContent: "space-between",
   gap: tokens.space.md,
   padding: tokens.space.sm,
@@ -44,6 +44,39 @@ export const profileCard = style({
       alignItems: "stretch",
     },
   },
+});
+
+export const scheduleButton = style({
+  flexDirection: "column",
+  gap: "2px",
+  height: "auto",
+  minHeight: 0,
+  alignSelf: "stretch",
+  padding: `6px ${tokens.space.lg}`,
+  borderRadius: tokens.radius.md,
+  lineHeight: 1.15,
+});
+
+export const googleBrandRow = style({
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  fontSize: tokens.font.size.lg,
+  fontWeight: tokens.font.weight.bold,
+  letterSpacing: "0.02em",
+});
+
+export const googleChar = styleVariants({
+  blue: { color: "#4285F4" },
+  red: { color: "#EA4335" },
+  yellow: { color: "#FBBC05" },
+  green: { color: "#34A853" },
+});
+
+export const scheduleSubLabel = style({
+  fontSize: tokens.font.fluid.md,
+  fontWeight: tokens.font.weight.bold,
+  letterSpacing: "0.03em",
 });
 
 export const profileGrid = style({

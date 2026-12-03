@@ -8,7 +8,9 @@ import {
   getNetworkHostPath,
 } from "@electron/features/system/credentialStore";
 import { withNetworkAuthRetry } from "@electron/features/operation/jobs/scripts/helpers/networkAuthHelper";
-import { getStatus } from "@electron/features/operation/application/statusManager";
+import {
+  getStatus,
+} from "@electron/features/operation/application/statusState";
 import type { ScriptOutput } from "@electron/features/operation/runners/scriptRunner";
 import { JOB_STATUS } from "@shared/types/operation/operationTypes";
 

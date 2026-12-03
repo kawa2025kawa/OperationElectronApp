@@ -10,7 +10,7 @@ import {
   getDependencyMasters,
   getStatuses,
   getTargets,
-} from "@electron/features/operation/application/statusManager";
+} from "./statusState";
 import {
   EMPTY_STATUS_SUMMARY,
   type StatusSummary,
