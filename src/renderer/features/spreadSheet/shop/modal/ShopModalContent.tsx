@@ -8,7 +8,7 @@ import type { PublicShop } from "@shared/types/spreadsheet/spreadsheetTypes";
 import { useShopModalContent } from "./useShopModalContent";
 import * as styles from "./shopModalContent.css";
 
-export interface ShopModalContentProps {
+interface ShopModalContentProps {
   data: PublicShop;
 }
 

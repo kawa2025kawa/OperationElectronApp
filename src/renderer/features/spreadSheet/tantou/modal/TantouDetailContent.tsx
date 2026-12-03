@@ -7,7 +7,7 @@ import type { Tantou } from "@shared/types/spreadsheet/spreadsheetTypes";
 import { useTantouDetailContent } from "./useTantouDetailContent";
 import * as styles from "./tantouDetailContent.css";
 
-export interface TantouDetailContentProps {
+interface TantouDetailContentProps {
   data: Tantou;
 }
 

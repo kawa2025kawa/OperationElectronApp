@@ -28,7 +28,7 @@ function createEmptyRowsByMode(): Record<ViewMode, OperationViewItem[]> {
 }
 
 /** 表示モードに対応する行配列を取得する共通セレクタ */
-export function selectRowsForMode(
+function selectRowsForMode(
   state: Pick<OperationStatusSlice, "tableRowsByMode">,
   mode: ViewMode,
 ): OperationViewItem[] {
@@ -36,7 +36,7 @@ export function selectRowsForMode(
 }
 
 /** Operation と TODAY の行データを重複排除して合算する共通セレクタ */
-export function selectMergedOperationAndTodayRows(
+function selectMergedOperationAndTodayRows(
   state: Pick<OperationStatusSlice, "tableRowsByMode">,
 ): OperationViewItem[] {
   const operationRows = selectRowsForMode(state, VIEW_MODES.OPERATION);
