@@ -101,7 +101,7 @@ export const ACTIVE_FLAG_KEYS = [
   "is3CActive",
 ] as const;
 
-export type ActiveFlagKey = (typeof ACTIVE_FLAG_KEYS)[number];
+type ActiveFlagKey = (typeof ACTIVE_FLAG_KEYS)[number];
 export type ActiveFlags = Record<ActiveFlagKey, boolean>;
 
 export const DEFAULT_ACTIVE_FLAGS: ActiveFlags = {

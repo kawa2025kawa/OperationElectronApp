@@ -9,11 +9,8 @@ import type {
 // Spreadsheet Schema Constants (Single Source of Truth)
 // ============================================================
 
-export const PRINTER_TYPES = ["B", "K", "O"] as const;
+const PRINTER_TYPES = ["B", "K", "O"] as const;
 export type PrinterType = (typeof PRINTER_TYPES)[number];
-
-export const TR_INDICES = [1, 2, 3, 4] as const;
-export type TrIndex = (typeof TR_INDICES)[number];
 
 export const SHOP_RESOURCE_KEYS = [
   "tr1ImageUrl",
@@ -99,11 +96,11 @@ export const PUBLIC_STAFF_KEYS = [
   "email",
 ] as const;
 
-export const STAFF_HIDDEN_KEYS = ["nameKana", "scheduleLink"] as const;
+const STAFF_HIDDEN_KEYS = ["nameKana", "scheduleLink"] as const;
 
 export const PUBLIC_JUGYOIN_KEYS = [...PUBLIC_STAFF_KEYS, "bumon"] as const;
 
-export const JUGYOIN_HIDDEN_KEYS = [...STAFF_HIDDEN_KEYS, "bumonKana"] as const;
+const JUGYOIN_HIDDEN_KEYS = [...STAFF_HIDDEN_KEYS, "bumonKana"] as const;
 
 export const TANTOU_KEYS = [
   "id",
