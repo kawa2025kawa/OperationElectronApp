@@ -4,8 +4,8 @@ import { createTheme } from "@vanilla-extract/css";
 import { tokens } from "./semantic.contract.js";
 
 /* ============================================================
- * Common Tokens
- * ============================================================ */
+- Common Tokens
+- ============================================================ */
 
 const commonValues = {
   font: {
@@ -23,6 +23,7 @@ const commonValues = {
     fluid: {
       sm: "clamp(12px, 1.8vmin, 14px)",
       md: "clamp(16px, 2.2vmin, 20px)",
+      tabLg: "clamp(0.9rem, 1.2vw, 1.05rem)",
     },
 
     weight: {
@@ -42,6 +43,7 @@ const commonValues = {
 
   size: {
     controlHeight: "40px",
+    controlHeightLg: "48px",
     tableRowHeight: "56px",
     tableHeaderGroupHeight: "64px",
     badgeWidth: "120px",
@@ -76,8 +78,8 @@ const commonValues = {
 } as const;
 
 /* ============================================================
- * Status Colors, Tints & Glow
- * ============================================================ */
+- Status Colors, Tints & Glow
+- ============================================================ */
 
 const darkStatusColors = {
   total: "rgba(255, 255, 255, 1)",
@@ -108,8 +110,8 @@ const darkStatusGlow = {
 } as const;
 
 /* ============================================================
- * Dark Theme
- * ============================================================ */
+- Dark Theme
+- ============================================================ */
 
 const darkRaised = {
   low: "3px 3px 6px rgba(0, 0, 0, 0.5), -2px -2px 6px rgba(255, 255, 255, 0.08)",

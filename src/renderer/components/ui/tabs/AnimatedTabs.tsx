@@ -15,6 +15,8 @@ export interface AnimatedTabsProps {
   readonly tabs: readonly AnimatedTabItem[];
   readonly selectedIndex: number;
   readonly onChange: (index: number) => void;
+  readonly tabBarClassName?: string;
+  readonly tabButtonClassName?: string;
   readonly children: ReactNode;
 }
 
@@ -23,20 +25,34 @@ export const AnimatedTabs = memo(function AnimatedTabs({
   tabs,
   selectedIndex,
   onChange,
+  tabBarClassName,
+  tabButtonClassName,
   children,
 }: AnimatedTabsProps) {
+  const combinedTabBarClassName = tabBarClassName
+    ? `${styles.tabBar} ${tabBarClassName}`
+    : styles.tabBar;
+
+  const combinedTabButtonClassName = tabButtonClassName
+    ? `${styles.tabButton} ${tabButtonClassName}`
+    : styles.tabButton;
+
   return (
     <Tabs.Root
       className={styles.root}
       value={selectedIndex}
       onValueChange={(value) => onChange(Number(value))}
     >
-      <Tabs.List className={styles.tabBar}>
+      <Tabs.List className={combinedTabBarClassName}>
         {tabs.map((tab) => {
           const isActive = selectedIndex === tab.id;
 
           return (
-            <Tabs.Tab key={tab.id} value={tab.id} className={styles.tabButton}>
+            <Tabs.Tab
+              key={tab.id}
+              value={tab.id}
+              className={combinedTabButtonClassName}
+            >
               {isActive && (
                 <motion.div
                   layoutId={layoutId}

@@ -18,6 +18,14 @@ const elevatedLayer = {
   zIndex: 1,
 };
 
+export const dateTabBar = style({
+  height: tokens.size.controlHeightLg,
+});
+
+export const dateTabButton = style({
+  fontSize: tokens.font.fluid.tabLg,
+});
+
 export const detailList = style({
   ...flexColumn,
   gap: "6px",

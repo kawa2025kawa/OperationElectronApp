@@ -41,6 +41,8 @@ export const TantouDetailContent: GlobalModalComponent<TantouDetailContentProps>
         tabs={tabs}
         selectedIndex={selectedIndex}
         onChange={setSelectedIndex}
+        tabBarClassName={styles.dateTabBar}
+        tabButtonClassName={styles.dateTabButton}
       >
         <div className={styles.detailList}>
           {displayItems.map(({ label, value }) => (

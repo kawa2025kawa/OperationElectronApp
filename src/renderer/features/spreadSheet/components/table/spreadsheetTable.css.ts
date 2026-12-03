@@ -1,4 +1,4 @@
-﻿// src/renderer/features/spreadSheet/components/table/spreadsheetTable.css.ts
+// src/renderer/features/spreadSheet/components/table/spreadsheetTable.css.ts
 
 import { style, styleVariants } from "@vanilla-extract/css";
 
@@ -141,6 +141,7 @@ export const thCardSingle = style({
   paddingInline: tokens.space.lg,
   ...headerCardBase,
   ...headerTextStyle,
+  fontSize: tokens.font.fluid.tabLg,
 });
 
 export const thCardGroup = style({
@@ -162,6 +163,7 @@ export const thCardGroupTop = style({
   paddingInline: tokens.space.md,
   borderBottom: `1px solid ${tokens.color.border.default}`,
   ...headerTextStyle,
+  fontSize: tokens.font.fluid.tabLg,
 });
 
 export const thCardSubRow = style({
@@ -192,6 +194,7 @@ export const thCellStandard = style({
   boxSizing: "border-box",
   verticalAlign: "middle",
   ...headerTextStyle,
+  fontSize: tokens.font.fluid.tabLg,
 
   selectors: {
     [`${thRowCard} &:first-child`]: {
