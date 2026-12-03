@@ -1,4 +1,4 @@
-// src/renderer/components/ui/statusSummary/StatusSummary.tsx
+// src/renderer/components/layout/navbar/components/statusSummary/StatusSummary.tsx
 
 import { memo, useCallback } from "react";
 import { clsx } from "clsx";

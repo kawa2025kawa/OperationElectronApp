@@ -1,4 +1,4 @@
-// src/renderer/components/ui/statusSummary/useStatusSummary.ts
+// src/renderer/components/layout/navbar/components/statusSummary/useStatusSummary.ts
 
 import { useCallback, useMemo } from "react";
 import { useShallow } from "zustand/shallow";

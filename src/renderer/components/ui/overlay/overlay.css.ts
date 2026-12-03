@@ -1,7 +1,7 @@
-﻿// src/renderer/components/ui/overlay/overlay.css.ts
+// src/renderer/components/ui/overlay/overlay.css.ts
 
 import { style, keyframes, styleVariants } from "@vanilla-extract/css";
-import { tokens } from "@renderer/styles/tokens/semantic.contract";
+import { tokens } from "@renderer/styles/tokens/tokens.css";
 
 /* =========================================
    Constants

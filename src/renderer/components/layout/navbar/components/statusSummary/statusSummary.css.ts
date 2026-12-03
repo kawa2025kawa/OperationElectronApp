@@ -1,4 +1,4 @@
-// src/renderer/components/ui/statusSummary/statusSummary.css.ts
+// src/renderer/components/layout/navbar/components/statusSummary/statusSummary.css.ts
 
 import {
   createVar,
@@ -7,7 +7,7 @@ import {
   styleVariants,
   type StyleRule,
 } from "@vanilla-extract/css";
-import { tokens } from "@renderer/styles/tokens/semantic.contract";
+import { tokens } from "@renderer/styles/tokens/tokens.css";
 import { getStatusTheme } from "@renderer/styles/tokens/statusTheme";
 import type { JobStatus } from "@shared/types/operation/operationTypes";
 

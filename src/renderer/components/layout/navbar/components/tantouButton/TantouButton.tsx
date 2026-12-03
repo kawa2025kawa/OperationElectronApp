@@ -1,4 +1,4 @@
-// src/renderer/components/ui/button/tantouButton/TantouButton.tsx
+// src/renderer/components/layout/navbar/components/tantouButton/TantouButton.tsx
 
 import { createElement, memo, useCallback } from "react";
 import { useShallow } from "zustand/react/shallow";

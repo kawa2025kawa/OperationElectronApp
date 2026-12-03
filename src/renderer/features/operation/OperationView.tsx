@@ -21,8 +21,6 @@ export const OperationView = memo(function OperationView() {
     setMode,
     selectedId,
     summaryStatusFilter,
-    tableRows,
-    tableRowsMode,
     tableRowsByMode,
   } = useAppStore(
     useShallow((state) => ({
@@ -30,8 +28,6 @@ export const OperationView = memo(function OperationView() {
       setMode: state.setMode,
       selectedId: state.selectedIds[state.currentMode] ?? "",
       summaryStatusFilter: state.summaryStatusFilter,
-      tableRows: state.tableRows,
-      tableRowsMode: state.tableRowsMode,
       tableRowsByMode: state.tableRowsByMode,
     })),
   );
@@ -43,17 +39,11 @@ export const OperationView = memo(function OperationView() {
   const rows = useMemo(
     () =>
       selectActiveOperationRows(
-        { tableRows, tableRowsMode, tableRowsByMode },
+        { tableRowsByMode },
         currentMode,
         isSummaryFilterActive,
       ),
-    [
-      tableRows,
-      tableRowsMode,
-      tableRowsByMode,
-      currentMode,
-      isSummaryFilterActive,
-    ],
+    [tableRowsByMode, currentMode, isSummaryFilterActive],
   );
 
   const selectedItem = useMemo(() => {

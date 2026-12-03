@@ -1,14 +1,14 @@
-// src/renderer/components/ui/button/pollingToggleButton/pollingToggleButton.css.ts
+// src/renderer/components/layout/navbar/components/pollingToggleButton/pollingToggleButton.css.ts
 
 import { keyframes, style } from "@vanilla-extract/css";
-import { tokens } from "@renderer/styles/tokens/semantic.contract";
+import { tokens } from "@renderer/styles/tokens/tokens.css";
 import {
   brandGradientText,
   brandGradientTextRule,
   createBeforeGlowRule,
   focusRing,
 } from "@renderer/styles/global/surfaces.css";
-import { neonGlowButton } from "../buttonBase.css";
+import { neonGlowButton } from "@renderer/components/ui/button/buttonBase.css";
 
 const pulse = keyframes({
   "0%": {

@@ -1,7 +1,7 @@
-﻿// src/renderer/features/other/components/modal/contents/statusSync/statusSyncModal.css.ts
+// src/renderer/features/other/components/modal/contents/statusSync/statusSyncModal.css.ts
 
 import { style, styleVariants } from "@vanilla-extract/css";
-import { tokens } from "@renderer/styles/tokens/semantic.contract";
+import { tokens } from "@renderer/styles/tokens/tokens.css";
 
 export const container = style({
   display: "flex",

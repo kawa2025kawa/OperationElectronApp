@@ -1,7 +1,7 @@
 // src/renderer/components/ui/toggle/segmentedControl.css.ts
 
 import { style, styleVariants } from "@vanilla-extract/css";
-import { tokens } from "@renderer/styles/tokens/semantic.contract";
+import { tokens } from "@renderer/styles/tokens/tokens.css";
 import {
   brandGradientTextRule,
   focusRing,

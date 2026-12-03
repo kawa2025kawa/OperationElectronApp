@@ -47,8 +47,6 @@ export function useOperationTable() {
     searchTerm,
     summaryStatusFilter,
     setSelectedId,
-    tableRows,
-    tableRowsMode,
     tableRowsByMode,
     isLoading,
     isMergedSummaryLoading,
@@ -62,8 +60,6 @@ export function useOperationTable() {
       searchTerm: state.searchTerm,
       summaryStatusFilter: state.summaryStatusFilter,
       setSelectedId: state.setSelectedId,
-      tableRows: state.tableRows,
-      tableRowsMode: state.tableRowsMode,
       tableRowsByMode: state.tableRowsByMode,
       isLoading: state.isTableLoading,
       isMergedSummaryLoading: state.isMergedSummaryLoading,
@@ -75,13 +71,15 @@ export function useOperationTable() {
 
   const deferredSearchTerm = useDeferredValue(searchTerm);
 
+  const hasCurrentModeRows = tableRowsByMode[currentMode].length > 0;
+
   useEffect(() => {
-    if (tableRowsMode !== currentMode) {
+    if (!hasCurrentModeRows) {
       void fetchTableData(currentMode).catch((error: unknown) => {
         console.error("[OperationTable] Failed to load table data:", error);
       });
     }
-  }, [currentMode, tableRowsMode, fetchTableData]);
+  }, [currentMode, hasCurrentModeRows, fetchTableData]);
 
   const isSummaryFilterActive = summaryStatusFilter !== null;
 
@@ -99,28 +97,19 @@ export function useOperationTable() {
   const rows = useMemo(
     () =>
       selectActiveOperationRows(
-        { tableRows, tableRowsMode, tableRowsByMode },
+        { tableRowsByMode },
         currentMode,
         isSummaryFilterActive,
       ),
-    [
-      tableRows,
-      tableRowsMode,
-      tableRowsByMode,
-      currentMode,
-      isSummaryFilterActive,
-    ],
+    [tableRowsByMode, currentMode, isSummaryFilterActive],
   );
 
   const isFiltered = Boolean(deferredSearchTerm) || isSummaryFilterActive;
 
   const isSwitchingMode =
-    isLoading ||
-    (isSummaryFilterActive && isMergedSummaryLoading) ||
-    (tableRowsMode !== currentMode && rows.length === 0);
+    isLoading || (isSummaryFilterActive && isMergedSummaryLoading);
 
-  const canRestoreScroll =
-    !isSwitchingMode && tableRowsMode === currentMode && rows.length > 0;
+  const canRestoreScroll = !isSwitchingMode && rows.length > 0;
 
   const syncHeaderScrollLeft = useCallback((scrollLeft: number) => {
     if (headerContainerRef.current) {

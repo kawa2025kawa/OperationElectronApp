@@ -3,7 +3,7 @@
 import { style, styleVariants } from "@vanilla-extract/css";
 
 import { glassPopupSurfaceRule } from "@renderer/styles/global/surfaces.css";
-import { tokens } from "@renderer/styles/tokens/semantic.contract";
+import { tokens } from "@renderer/styles/tokens/tokens.css";
 import { JOB_STATUS } from "@shared/types/operation/operationTypes";
 
 export const positioner = style({

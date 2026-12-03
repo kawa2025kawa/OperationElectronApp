@@ -46,3 +46,7 @@ export function setupInitIpcListeners(getState: GetAppState): void {
     cleanupIpcListeners = null;
   };
 }
+
+export function cleanupInitIpcListeners(): void {
+  cleanupIpcListeners?.();
+}

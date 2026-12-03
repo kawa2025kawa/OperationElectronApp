@@ -1,7 +1,7 @@
 // src/renderer/components/layout/footer/footer.css.ts
 
 import { style } from "@vanilla-extract/css";
-import { tokens } from "@renderer/styles/tokens/semantic.contract";
+import { tokens } from "@renderer/styles/tokens/tokens.css";
 
 export const footerContainer = style({
   display: "flex",

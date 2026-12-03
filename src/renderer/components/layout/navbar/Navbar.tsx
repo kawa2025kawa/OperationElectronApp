@@ -3,10 +3,10 @@
 import { memo } from "react";
 import { useShallow } from "zustand/react/shallow";
 
-import { HamburgerButton } from "@renderer/components/ui/button/hamburgerButton/HamburgerButton";
-import { PollingToggleButton } from "@renderer/components/ui/button/pollingToggleButton/PollingToggleButton";
-import { TantouButton } from "@renderer/components/ui/button/tantouButton/TantouButton";
-import { StatusSummary } from "@renderer/components/ui/statusSummary/StatusSummary";
+import { HamburgerButton } from "./components/hamburgerButton/HamburgerButton";
+import { PollingToggleButton } from "./components/pollingToggleButton/PollingToggleButton";
+import { TantouButton } from "./components/tantouButton/TantouButton";
+import { StatusSummary } from "./components/statusSummary/StatusSummary";
 import {
   APP_VIEW_IDS,
   getAppViewConfig,

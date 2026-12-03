@@ -1,12 +1,12 @@
-// src/renderer/components/ui/button/tantouButton/tantouButton.css.ts
+// src/renderer/components/layout/navbar/components/tantouButton/tantouButton.css.ts
 
 import { style } from "@vanilla-extract/css";
-import { tokens } from "@renderer/styles/tokens/semantic.contract";
+import { tokens } from "@renderer/styles/tokens/tokens.css";
 import {
   createBeforeGlowRule,
   focusRing,
 } from "@renderer/styles/global/surfaces.css";
-import { neonGlowButton } from "../buttonBase.css";
+import { neonGlowButton } from "@renderer/components/ui/button/buttonBase.css";
 
 export const button = style([
   neonGlowButton,

@@ -1,7 +1,7 @@
 // src/renderer/components/ui/button/actionButton/actionButton.css.ts
 
 import { style, styleVariants } from "@vanilla-extract/css";
-import { tokens } from "@renderer/styles/tokens/semantic.contract";
+import { tokens } from "@renderer/styles/tokens/tokens.css";
 import { neonGlowButton } from "../buttonBase.css";
 
 export const actionButton = style([

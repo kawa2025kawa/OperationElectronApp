@@ -1,8 +1,8 @@
-﻿// src/renderer/components/ui/button/hamburgerButton/hamburgerButton.css.ts
+// src/renderer/components/layout/navbar/components/hamburgerButton/hamburgerButton.css.ts
 
 import { style } from "@vanilla-extract/css";
-import { tokens } from "@renderer/styles/tokens/semantic.contract";
-import { neonGlowButton } from "../buttonBase.css";
+import { tokens } from "@renderer/styles/tokens/tokens.css";
+import { neonGlowButton } from "@renderer/components/ui/button/buttonBase.css";
 
 export const button = style([
   neonGlowButton,

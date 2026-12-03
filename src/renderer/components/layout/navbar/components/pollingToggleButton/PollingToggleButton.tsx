@@ -1,9 +1,9 @@
-// src/renderer/components/ui/button/pollingToggleButton/PollingToggleButton.tsx
+// src/renderer/components/layout/navbar/components/pollingToggleButton/PollingToggleButton.tsx
 
 import { memo } from "react";
 import { Toggle } from "@base-ui/react/toggle";
 import { Tooltip } from "@renderer/components/ui/tooltip/Tooltip";
-import { tokens } from "@renderer/styles/tokens/semantic.contract";
+import { tokens } from "@renderer/styles/tokens/tokens.css";
 
 import { usePollingToggleButton } from "./usePollingToggleButton";
 import * as styles from "./pollingToggleButton.css";

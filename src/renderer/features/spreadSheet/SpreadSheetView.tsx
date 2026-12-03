@@ -1,22 +1,13 @@
 // src/renderer/features/spreadSheet/SpreadSheetView.tsx
 
-import { createElement, memo, useCallback, useMemo, type ReactNode } from "react";
-import { IconBuildingStore, IconUser } from "@tabler/icons-react";
-import { useShallow } from "zustand/shallow";
+import { memo, type ReactNode } from "react";
 
 import { AuthView } from "@renderer/features/auth/AuthView";
-import { useAppStore, type AppState } from "@renderer/store";
 import {
   SHEETS,
-  type PublicShop,
-  type SheetData,
   type SheetId,
 } from "@shared/types/spreadsheet/spreadsheetTypes";
 
-import {
-  ScheduleModalContent,
-  type ScheduleModalContentProps,
-} from "./components/modal/ScheduleModalContent";
 import {
   SpreadSheetTable,
   type SpreadSheetTableProps,
@@ -30,15 +21,17 @@ import {
   getKokyuhyoColumns,
   getKokyuhyoRowId,
 } from "./kokyuhyo/table/kokyuhyoTableConfig";
-import { ShopModalContent } from "./shop/modal/ShopModalContent";
 import { getShopRowId, SHOP_COLUMNS } from "./shop/table/shopTableConfig";
-import { resolveScheduleBaseDate } from "./utils/spreadsheetDateUtils";
+import {
+  useBaseSpreadSheetView,
+  useScheduleSheetView,
+  useShopSheetView,
+  type OpenSpreadsheetModal,
+  type ScheduleSheetId,
+  type ScheduleUpdatedAtKey,
+  type SheetRow,
+} from "./useSpreadSheetView";
 import * as styles from "./spreadSheetView.css";
-
-type SheetRow<T extends SheetId> = SheetData<T>[number];
-type OpenSpreadsheetModal = AppState["openGlobalModal"];
-
-const EMPTY_SHEET_ROWS: readonly never[] = Object.freeze([]);
 
 interface BaseSpreadSheetViewProps<T extends SheetId> {
   sheetId: T;
@@ -61,19 +54,11 @@ function BaseSpreadSheetView<T extends SheetId>({
   placeholderContent,
   isHolidayCell,
 }: BaseSpreadSheetViewProps<T>) {
-  const { openGlobalModal, isAuthenticated, rows, sheetError } = useAppStore(
-    useShallow((state: AppState) => ({
-      openGlobalModal: state.openGlobalModal,
-      isAuthenticated: state.isAuthenticated,
-      rows: (state.sheetData[sheetId]?.data ?? EMPTY_SHEET_ROWS) as SheetData<T>,
-      sheetError: state.sheetErrors[sheetId],
-    })),
-  );
-
-  const handleRowClick = useCallback(
-    (row: SheetRow<T>) => onRowClick(row, openGlobalModal),
-    [onRowClick, openGlobalModal],
-  );
+  const { isAuthenticated, rows, sheetError, handleRowClick } =
+    useBaseSpreadSheetView({
+      sheetId,
+      onRowClick,
+    });
 
   if (!isAuthenticated) return <AuthView />;
 
@@ -104,12 +89,10 @@ function BaseSpreadSheetView<T extends SheetId>({
   );
 }
 
-function createScheduleSheetView<
-  T extends typeof SHEETS.JUGYOIN.sheetName | typeof SHEETS.KOKYUHYO.sheetName,
->(params: {
+function createScheduleSheetView<T extends ScheduleSheetId>(params: {
   displayName: string;
   sheetId: T;
-  updatedAtKey: "jugyoinUpdatedAt" | "kokyuhyoUpdatedAt";
+  updatedAtKey: ScheduleUpdatedAtKey;
   getColumns: (
     baseDate?: Date,
   ) => SpreadSheetTableProps<SheetRow<T>>["columns"];
@@ -118,29 +101,10 @@ function createScheduleSheetView<
   const { displayName, sheetId, updatedAtKey, getColumns, getRowId } = params;
 
   const Component = memo(function ScheduleSheetView() {
-    const updatedAt = useAppStore(
-      (state: AppState) => state.dailyUpdateStatus?.[updatedAtKey],
-    );
-    const baseDate = useMemo(
-      () => resolveScheduleBaseDate(updatedAt),
-      [updatedAt],
-    );
-    const columns = useMemo(() => getColumns(baseDate), [baseDate]);
-
-    const handleOpenModal = useCallback(
-      (row: SheetRow<T>, openModal: OpenSpreadsheetModal) => {
-        openModal(
-          createElement(ScheduleModalContent, {
-            data: row as ScheduleModalContentProps["data"],
-          }),
-          {
-            title: row.name || "",
-            titleIcon: createElement(IconUser, { size: 22, stroke: 2 }),
-          },
-        );
-      },
-      [],
-    );
+    const { columns, handleOpenModal } = useScheduleSheetView({
+      updatedAtKey,
+      getColumns,
+    });
 
     return (
       <BaseSpreadSheetView
@@ -174,17 +138,7 @@ export const KokyuhyoView = createScheduleSheetView({
 });
 
 export const ShopView = memo(function ShopView() {
-  const handleOpenModal = useCallback(
-    (row: PublicShop, openModal: OpenSpreadsheetModal) => {
-      const shopTitle = [row.shopCode, row.shopName].filter(Boolean).join(".");
-
-      openModal(createElement(ShopModalContent, { data: row }), {
-        title: shopTitle,
-        titleIcon: createElement(IconBuildingStore, { size: 22, stroke: 2 }),
-      });
-    },
-    [],
-  );
+  const { handleOpenModal } = useShopSheetView();
 
   return (
     <BaseSpreadSheetView

@@ -1,4 +1,4 @@
-// src/renderer/components/ui/button/pollingToggleButton/usePollingToggleButton.ts
+// src/renderer/components/layout/navbar/components/pollingToggleButton/usePollingToggleButton.ts
 
 import { useCallback, useEffect, useState } from "react";
 import { useAppStore } from "@renderer/store";

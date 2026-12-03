@@ -6,7 +6,7 @@ import { useShallow } from "zustand/shallow";
 
 import { getAppViewConfig } from "@renderer/registry/appRegistry";
 import { useAppStore } from "@renderer/store";
-import { CenterId } from "@renderer/store/slices/uiStateSlice";
+import { CenterId } from "@renderer/store/slices/operationControlSlice";
 
 interface FooterCenterItem {
   readonly id: CenterId;

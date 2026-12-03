@@ -2,7 +2,7 @@
 
 import { style, styleVariants } from "@vanilla-extract/css";
 
-import { tokens } from "@renderer/styles/tokens/semantic.contract";
+import { tokens } from "@renderer/styles/tokens/tokens.css";
 
 import { textEllipsis } from "@renderer/styles/global/surfaces.css";
 

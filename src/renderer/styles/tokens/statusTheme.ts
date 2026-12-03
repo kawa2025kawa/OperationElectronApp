@@ -1,6 +1,6 @@
 // src/renderer/styles/tokens/statusTheme.ts
 
-import { tokens } from "@renderer/styles/tokens/semantic.contract";
+import { tokens } from "@renderer/styles/tokens/tokens.css";
 import {
   JOB_STATUS,
   type JobStatus,

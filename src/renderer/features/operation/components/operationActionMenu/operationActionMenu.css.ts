@@ -1,7 +1,7 @@
 // src/renderer/features/operation/components/operationActionMenu/operationActionMenu.css.ts
 
 import { style } from "@vanilla-extract/css";
-import { tokens } from "@renderer/styles/tokens/semantic.contract";
+import { tokens } from "@renderer/styles/tokens/tokens.css";
 import {
   brandGradientText,
   brandGradientTextRule,

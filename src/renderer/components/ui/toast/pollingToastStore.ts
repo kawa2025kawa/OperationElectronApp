@@ -140,14 +140,12 @@ function mapStatusToToastType(status: JobStatus): ToastType | null {
 }
 
 function findOperationRow(kanriNo: string): OperationViewItem | undefined {
-  const state = useAppStore.getState();
-  const candidates: ReadonlyArray<readonly OperationViewItem[]> = [
-    state.tableRows,
-    ...ALL_VIEW_MODES.map((mode) => state.tableRowsByMode[mode]),
-  ];
+  const { tableRowsByMode } = useAppStore.getState();
 
-  for (const rows of candidates) {
-    const found = rows.find((row) => row.kanriNo?.trim() === kanriNo);
+  for (const mode of ALL_VIEW_MODES) {
+    const found = tableRowsByMode[mode]?.find(
+      (row) => row.kanriNo?.trim() === kanriNo,
+    );
     if (found) return found;
   }
 

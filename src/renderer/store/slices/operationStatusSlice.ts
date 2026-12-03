@@ -27,25 +27,17 @@ function createEmptyRowsByMode(): Record<ViewMode, OperationViewItem[]> {
   ) as unknown as Record<ViewMode, OperationViewItem[]>;
 }
 
-/** 表示モードに対応する最新の行配列を取得する共通セレクタ */
+/** 表示モードに対応する行配列を取得する共通セレクタ */
 export function selectRowsForMode(
-  state: Pick<
-    OperationStatusSlice,
-    "tableRows" | "tableRowsMode" | "tableRowsByMode"
-  >,
+  state: Pick<OperationStatusSlice, "tableRowsByMode">,
   mode: ViewMode,
 ): OperationViewItem[] {
-  return state.tableRowsMode === mode
-    ? state.tableRows
-    : (state.tableRowsByMode[mode] ?? []);
+  return state.tableRowsByMode[mode] ?? [];
 }
 
 /** Operation と TODAY の行データを重複排除して合算する共通セレクタ */
 export function selectMergedOperationAndTodayRows(
-  state: Pick<
-    OperationStatusSlice,
-    "tableRows" | "tableRowsMode" | "tableRowsByMode"
-  >,
+  state: Pick<OperationStatusSlice, "tableRowsByMode">,
 ): OperationViewItem[] {
   const operationRows = selectRowsForMode(state, VIEW_MODES.OPERATION);
   const todayRows = selectRowsForMode(state, VIEW_MODES.TODAY);
@@ -64,10 +56,7 @@ export function selectMergedOperationAndTodayRows(
 
 /** サマリーフィルタ有無と表示モードに応じて表示対象の行配列を取得する共通セレクタ */
 export function selectActiveOperationRows(
-  state: Pick<
-    OperationStatusSlice,
-    "tableRows" | "tableRowsMode" | "tableRowsByMode"
-  >,
+  state: Pick<OperationStatusSlice, "tableRowsByMode">,
   mode: ViewMode,
   isSummaryFilterActive: boolean,
 ): OperationViewItem[] {
@@ -95,18 +84,14 @@ function applyNotificationToRow(
   }
 }
 
-/** tableRows と全モードキャッシュの該当行に対して重複なく一括更新を適用する */
+/** 全モードキャッシュの該当行に対して一括更新を適用する */
 function forEachCachedRow(
   state: AppState,
   updater: (row: OperationViewItem, kanriNo: string) => void,
 ): void {
-  const uniqueLists = new Set<OperationViewItem[]>([state.tableRows]);
   for (const mode of ALL_VIEW_MODES) {
-    const modeRows = state.tableRowsByMode[mode];
-    if (modeRows) uniqueLists.add(modeRows);
-  }
-
-  for (const rows of uniqueLists) {
+    const rows = state.tableRowsByMode[mode];
+    if (!rows) continue;
     for (const row of rows) {
       const kanriNo = row.kanriNo?.trim();
       if (kanriNo) {
@@ -116,19 +101,7 @@ function forEachCachedRow(
   }
 }
 
-function applyActiveTableRows(
-  state: AppState,
-  mode: ViewMode,
-  rows: OperationViewItem[],
-): void {
-  state.tableRowsByMode[mode] = rows;
-  state.tableRows = state.tableRowsByMode[mode];
-  state.tableRowsMode = mode;
-}
-
 export interface OperationStatusSlice {
-  tableRows: OperationViewItem[];
-  tableRowsMode: ViewMode | null;
   tableRowsByMode: Record<ViewMode, OperationViewItem[]>;
   isTableLoading: boolean;
   isMergedSummaryLoading: boolean;
@@ -155,15 +128,11 @@ export const createOperationStatusSlice: StateCreator<
     usePollingToastStore.getState().resetToastState();
 
     set((state) => {
-      state.tableRows = [];
-      state.tableRowsMode = null;
       state.tableRowsByMode = createEmptyRowsByMode();
     });
   };
 
   return {
-    tableRows: [],
-    tableRowsMode: null,
     tableRowsByMode: createEmptyRowsByMode(),
     isTableLoading: false,
     isMergedSummaryLoading: false,
@@ -172,7 +141,6 @@ export const createOperationStatusSlice: StateCreator<
       const currentCache = get().tableRowsByMode[mode];
       if (!force && currentCache && currentCache.length > 0) {
         set((state) => {
-          applyActiveTableRows(state, mode, currentCache);
           state.isTableLoading = false;
         });
         return;
@@ -190,7 +158,7 @@ export const createOperationStatusSlice: StateCreator<
         }
 
         set((state) => {
-          applyActiveTableRows(state, mode, data);
+          state.tableRowsByMode[mode] = data;
         });
       } catch (error) {
         if (requestId === tableDataRequestId) {
@@ -236,11 +204,7 @@ export const createOperationStatusSlice: StateCreator<
 
         set((state) => {
           for (const { mode, data } of results) {
-            if (state.currentMode === mode) {
-              applyActiveTableRows(state, mode, data);
-            } else {
-              state.tableRowsByMode[mode] = data;
-            }
+            state.tableRowsByMode[mode] = data;
           }
         });
       } finally {

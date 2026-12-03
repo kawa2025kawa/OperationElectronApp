@@ -1,7 +1,7 @@
-﻿// src/renderer/components/ui/badge/statusBadge.css.ts
+// src/renderer/components/ui/badge/statusBadge.css.ts
 
 import { style, styleVariants } from "@vanilla-extract/css";
-import { tokens } from "@renderer/styles/tokens/semantic.contract";
+import { tokens } from "@renderer/styles/tokens/tokens.css";
 import { getStatusTheme } from "@renderer/styles/tokens/statusTheme";
 import type { JobStatus } from "@shared/types/operation/operationTypes";
 

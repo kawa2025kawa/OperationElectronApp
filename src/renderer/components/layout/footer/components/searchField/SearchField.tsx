@@ -1,4 +1,4 @@
-// src/renderer/components/ui/searchField/SearchField.tsx
+// src/renderer/components/layout/footer/components/searchField/SearchField.tsx
 
 import { memo, type InputHTMLAttributes, type Ref } from "react";
 import { clsx } from "clsx";

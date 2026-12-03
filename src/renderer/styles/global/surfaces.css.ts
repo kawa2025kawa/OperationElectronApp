@@ -1,7 +1,7 @@
 // src/renderer/styles/global/surfaces.css.ts
 
 import { style, type StyleRule } from "@vanilla-extract/css";
-import { tokens } from "@renderer/styles/tokens/semantic.contract";
+import { tokens } from "@renderer/styles/tokens/tokens.css";
 
 /** ブランドグラデーションによるテキストクリップの StyleRule（selectors 内での展開用） */
 export const brandGradientTextRule: StyleRule = {
