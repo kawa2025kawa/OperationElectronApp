@@ -1,15 +1,6 @@
 // src/renderer/components/ui/tooltip/Tooltip.tsx
 
-import {
-  cloneElement,
-  memo,
-  useCallback,
-  useState,
-  type ComponentProps,
-  type MouseEvent,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+import { cloneElement, useState, type ComponentProps, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 
 import * as styles from "./tooltip.css";
@@ -27,7 +18,7 @@ export interface TooltipProps {
   readonly onlyWhenTruncated?: boolean;
 }
 
-export const Tooltip = memo(function Tooltip({
+export function Tooltip({
   content,
   children,
   side = "top",
@@ -42,17 +33,14 @@ export const Tooltip = memo(function Tooltip({
     | ((event: MouseEvent<HTMLElement>) => void)
     | undefined;
 
-  const handleMouseEnter = useCallback(
-    (event: MouseEvent<HTMLElement>) => {
+  const handleMouseEnter = (event: MouseEvent<HTMLElement>) => {
       if (onlyWhenTruncated) {
         const target = event.currentTarget;
         const truncated = target.scrollWidth > target.clientWidth;
         setIsTruncated((prev) => (prev === truncated ? prev : truncated));
       }
       originalOnMouseEnter?.(event);
-    },
-    [onlyWhenTruncated, originalOnMouseEnter],
-  );
+    };
 
   if (disabled || content == null || content === "") {
     return children;
@@ -83,6 +71,4 @@ export const Tooltip = memo(function Tooltip({
       </BaseTooltip.Portal>
     </BaseTooltip.Root>
   );
-});
-
-Tooltip.displayName = "Tooltip";
+}

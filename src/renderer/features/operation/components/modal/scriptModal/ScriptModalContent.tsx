@@ -1,6 +1,5 @@
 // src/renderer/features/operation/components/modal/scriptModal/ScriptModalContent.tsx
 
-import { memo } from "react";
 import type { OperationViewItem } from "@shared/types/operation/operationTypes";
 import { FileDropZone } from "@renderer/components/ui/fileDropZone/FileDropZone";
 import type { GlobalModalComponent } from "@renderer/types/modal";
@@ -19,7 +18,7 @@ interface ScriptModalContentProps {
 }
 
 export const ScriptModalContent: GlobalModalComponent<ScriptModalContentProps> =
-  memo(function ScriptModalContent({ item, scriptKey }) {
+  function ScriptModalContent({ item, scriptKey }) {
     const { state, actions } = useScriptModalContent(item, scriptKey);
 
     return (
@@ -78,6 +77,5 @@ export const ScriptModalContent: GlobalModalComponent<ScriptModalContentProps> =
         </div>
       </div>
     );
-  });
+  };
 
-ScriptModalContent.displayName = "ScriptModalContent";

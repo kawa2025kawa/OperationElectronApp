@@ -1,6 +1,5 @@
 // src/renderer/components/layout/navbar/components/pollingToggleButton/PollingToggleButton.tsx
 
-import { memo } from "react";
 import { Toggle } from "@base-ui/react/toggle";
 import { Tooltip } from "@renderer/components/ui/tooltip/Tooltip";
 import { tokens } from "@renderer/styles/tokens/tokens.css";
@@ -45,7 +44,7 @@ interface SevenSegmentDigitProps {
   char: string;
 }
 
-const SevenSegmentDigit = memo(({ char }: SevenSegmentDigitProps) => {
+const SevenSegmentDigit = ({ char }: SevenSegmentDigitProps) => {
   const activeSet = DIGIT_SEGMENTS[char] ?? DIGIT_SEGMENTS.off;
 
   return (
@@ -67,11 +66,9 @@ const SevenSegmentDigit = memo(({ char }: SevenSegmentDigitProps) => {
       })}
     </svg>
   );
-});
+};
 
-SevenSegmentDigit.displayName = "SevenSegmentDigit";
-
-export const PollingToggleButton = memo(() => {
+export const PollingToggleButton = () => {
   const { isPolling, isSyncingNow, remainingSeconds, title, handleClick } =
     usePollingToggleButton();
 
@@ -144,6 +141,5 @@ export const PollingToggleButton = memo(() => {
       </Toggle>
     </Tooltip>
   );
-});
+};
 
-PollingToggleButton.displayName = "PollingToggleButton";

@@ -1,6 +1,5 @@
 // src/renderer/features/auth/AuthView.tsx
 
-import { memo } from "react";
 import { clsx } from "clsx";
 import type { AuthState } from "@renderer/store/slices/authSlice";
 import { useAuthView } from "./useAuthView";
@@ -12,7 +11,7 @@ const AUTH_BUTTON_TEXT: Record<AuthState, string> = {
   loggedOut: "Login with Google",
 };
 
-export const AuthView = memo(() => {
+export const AuthView = () => {
   const {
     isAuthenticated,
     userEmail,
@@ -93,6 +92,4 @@ export const AuthView = memo(() => {
       </div>
     </div>
   );
-});
-
-AuthView.displayName = "AuthView";
+};

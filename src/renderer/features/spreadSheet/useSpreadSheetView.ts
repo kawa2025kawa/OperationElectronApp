@@ -1,6 +1,6 @@
 // src/renderer/features/spreadSheet/useSpreadSheetView.ts
 
-import { createElement, useCallback, useMemo } from "react";
+import { createElement } from "react";
 import { IconBuildingStore, IconUser } from "@tabler/icons-react";
 import { useShallow } from "zustand/shallow";
 
@@ -46,10 +46,7 @@ export function useBaseSpreadSheetView<T extends SheetId>(params: {
     })),
   );
 
-  const handleRowClick = useCallback(
-    (row: SheetRow<T>) => onRowClick(row, openGlobalModal),
-    [onRowClick, openGlobalModal],
-  );
+  const handleRowClick = (row: SheetRow<T>) => onRowClick(row, openGlobalModal);
 
   return {
     isAuthenticated,
@@ -71,18 +68,11 @@ export function useScheduleSheetView<T extends ScheduleSheetId>(params: {
     (state: AppState) => state.dailyUpdateStatus?.[updatedAtKey],
   );
 
-  const baseDate = useMemo(
-    () => resolveScheduleBaseDate(updatedAt),
-    [updatedAt],
-  );
+  const baseDate = resolveScheduleBaseDate(updatedAt);
 
-  const columns = useMemo(
-    () => getColumns(baseDate),
-    [getColumns, baseDate],
-  );
+  const columns = getColumns(baseDate);
 
-  const handleOpenModal = useCallback(
-    (row: SheetRow<T>, openModal: OpenSpreadsheetModal) => {
+  const handleOpenModal = (row: SheetRow<T>, openModal: OpenSpreadsheetModal) => {
       openModal(
         createElement(ScheduleModalContent, {
           data: row as ScheduleModalContentProps["data"],
@@ -92,9 +82,7 @@ export function useScheduleSheetView<T extends ScheduleSheetId>(params: {
           titleIcon: createElement(IconUser, { size: 22, stroke: 2 }),
         },
       );
-    },
-    [],
-  );
+    };
 
   return {
     columns,
@@ -103,17 +91,14 @@ export function useScheduleSheetView<T extends ScheduleSheetId>(params: {
 }
 
 export function useShopSheetView() {
-  const handleOpenModal = useCallback(
-    (row: PublicShop, openModal: OpenSpreadsheetModal) => {
+  const handleOpenModal = (row: PublicShop, openModal: OpenSpreadsheetModal) => {
       const shopTitle = [row.shopCode, row.shopName].filter(Boolean).join(".");
 
       openModal(createElement(ShopModalContent, { data: row }), {
         title: shopTitle,
         titleIcon: createElement(IconBuildingStore, { size: 22, stroke: 2 }),
       });
-    },
-    [],
-  );
+    };
 
   return {
     handleOpenModal,

@@ -1,6 +1,5 @@
 // src/renderer/features/spreadSheet/components/modal/ScheduleModalContent.tsx
 
-import { memo } from "react";
 import { ActionButton } from "@renderer/components/ui/button/actionButton/ActionButton";
 import type { GlobalModalComponent } from "@renderer/types/modal";
 import { dayTone } from "../table/spreadSheetTable.css";
@@ -48,7 +47,7 @@ const TABLE_HEADER_LABELS = {
 } as const;
 
 export const ScheduleModalContent: GlobalModalComponent<ScheduleModalContentProps> =
-  memo(({ data }) => {
+  ({ data }) => {
     const { state, actions } = useScheduleModalContent(data);
 
     return (
@@ -124,6 +123,5 @@ export const ScheduleModalContent: GlobalModalComponent<ScheduleModalContentProp
         })}
       </div>
     );
-  });
+  };
 
-ScheduleModalContent.displayName = "ScheduleModalContent";

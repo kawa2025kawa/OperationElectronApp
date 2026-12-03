@@ -1,14 +1,6 @@
 // src/renderer/features/operation/components/table/useOperationTableContextMenu.ts
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type MouseEvent,
-} from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
 import { getOperationWorkName } from "@renderer/features/operation/utils/operationDisplayUtils";
 import type {
   JobStatus,
@@ -89,26 +81,25 @@ export function useOperationTableContextMenuStore(): OperationTableContextMenuSt
     anchorEl: HTMLElement | null;
   }>({ rowEl: null, anchorEl: null });
 
-  const emit = useCallback(() => {
+  const emit = () => {
     listenersRef.current.forEach((listener) => listener());
-  }, []);
+  };
 
-  const clearHighlight = useCallback(() => {
+  const clearHighlight = () => {
     const { rowEl, anchorEl } = activeHighlightRef.current;
     if (rowEl) rowEl.dataset.contextOpen = "false";
     if (anchorEl) anchorEl.dataset.contextOpen = "false";
     activeHighlightRef.current = { rowEl: null, anchorEl: null };
-  }, []);
+  };
 
-  const close = useCallback(() => {
+  const close = () => {
     if (targetRef.current === null) return;
     clearHighlight();
     targetRef.current = null;
     emit();
-  }, [clearHighlight, emit]);
+  };
 
-  const open = useCallback(
-    (event: MouseEvent<HTMLDivElement>, item: OperationViewItem) => {
+  const open = (event: MouseEvent<HTMLDivElement>, item: OperationViewItem) => {
       const kanriNo = item.kanriNo.trim();
       if (!kanriNo) return;
 
@@ -144,23 +135,18 @@ export function useOperationTableContextMenuStore(): OperationTableContextMenuSt
         menuWidth: infoRowBounds?.width,
       };
       emit();
-    },
-    [clearHighlight, emit],
-  );
+    };
 
-  const subscribe = useCallback((listener: () => void) => {
+  const subscribe = (listener: () => void) => {
     listenersRef.current.add(listener);
     return () => {
       listenersRef.current.delete(listener);
     };
-  }, []);
+  };
 
-  const getSnapshot = useCallback(() => targetRef.current, []);
+  const getSnapshot = () => targetRef.current;
 
-  return useMemo(
-    () => ({ open, close, subscribe, getSnapshot }),
-    [open, close, subscribe, getSnapshot],
-  );
+  return ({ open, close, subscribe, getSnapshot });
 }
 
 export function useOperationTableContextMenuLayer(
@@ -175,8 +161,7 @@ export function useOperationTableContextMenuLayer(
   const [laserCoords, setLaserCoords] = useState<LaserCoordinates | null>(null);
   const animationFrameRef = useRef<number | null>(null);
 
-  const popupRef = useCallback(
-    (popup: HTMLDivElement | null) => {
+  const popupRef = (popup: HTMLDivElement | null) => {
       if (animationFrameRef.current !== null) {
         cancelAnimationFrame(animationFrameRef.current);
         animationFrameRef.current = null;
@@ -198,9 +183,7 @@ export function useOperationTableContextMenuLayer(
 
         setLaserCoords(buildLaserCoordinates(latestTarget.rowRect, popupRect));
       });
-    },
-    [store],
-  );
+    };
 
   const isOpen = target !== null;
 
@@ -222,13 +205,9 @@ export function useOperationTableContextMenuLayer(
     [],
   );
 
-  const virtualAnchor = useMemo(
-    () =>
-      target
+  const virtualAnchor = (target
         ? { getBoundingClientRect: () => target.pointerAnchor }
-        : undefined,
-    [target],
-  );
+        : undefined);
 
   return {
     target,

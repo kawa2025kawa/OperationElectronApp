@@ -27,6 +27,7 @@ import { registerServiceIpc } from "./serviceIpc";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// eslint-disable-next-line no-control-regex
 const INVALID_WINDOWS_FILENAME_CHARS = /[<>:"/\\|?*\x00-\x1f]/;
 
 function assertSafeFileName(fileName: string): string {

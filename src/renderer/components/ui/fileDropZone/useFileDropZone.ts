@@ -1,6 +1,6 @@
 // src/renderer/components/ui/fileDropZone/useFileDropZone.ts
 
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef } from "react";
 import type { ChangeEvent, DragEvent } from "react";
 import { format } from "date-fns";
 
@@ -29,165 +29,152 @@ export function useFileDropZone({
   onRenameFile,
 }: UseFileDropZoneProps) {
   const [isDragOverMain, setIsDragOverMain] = useState(false);
-  const [draggedFileIndex, setDraggedFileIndex] = useState<number | null>(null);
-  const [dragOverFileIndex, setDragOverFileIndex] = useState<number | null>(
+  const [rawDraggedFileIndex, setRawDraggedFileIndex] = useState<number | null>(
+    null,
+  );
+  const [rawDragOverFileIndex, setRawDragOverFileIndex] = useState<number | null>(
     null,
   );
 
   const [rawOpenMenuPath, setRawOpenMenuPath] = useState<string | null>(null);
   const mainInputRef = useRef<HTMLInputElement>(null);
 
-  const openMenuPath =
-    disabled || files.length === 0 ? null : rawOpenMenuPath;
+  const hasFiles = files.length > 0;
+  const openMenuPath = disabled || !hasFiles ? null : rawOpenMenuPath;
+  const draggedFileIndex =
+    hasFiles &&
+    rawDraggedFileIndex !== null &&
+    rawDraggedFileIndex < files.length
+      ? rawDraggedFileIndex
+      : null;
+  const dragOverFileIndex =
+    hasFiles &&
+    rawDragOverFileIndex !== null &&
+    rawDragOverFileIndex < files.length
+      ? rawDragOverFileIndex
+      : null;
 
-  const resetFileDrag = useCallback(() => {
-    setDraggedFileIndex(null);
-    setDragOverFileIndex(null);
-  }, []);
+  const resetFileDrag = () => {
+    setRawDraggedFileIndex(null);
+    setRawDragOverFileIndex(null);
+  };
 
-  useEffect(() => {
-    if (files.length === 0) {
-      setRawOpenMenuPath(null);
-      resetFileDrag();
+  const handleMenuOpenChange = (path: string, open: boolean) => {
+    if (disabled) return;
+
+    setRawOpenMenuPath((current) => {
+      if (open) return path;
+      return current === path ? null : current;
+    });
+  };
+
+  const handleMainDragOver = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (!disabled && draggedFileIndex === null) {
+      setIsDragOverMain(true);
     }
-  }, [files.length, resetFileDrag]);
+  };
 
-  const handleMenuOpenChange = useCallback(
-    (path: string, open: boolean) => {
-      if (disabled) return;
+  const handleMainDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
 
-      setRawOpenMenuPath((current) => {
-        if (open) return path;
-        return current === path ? null : current;
-      });
-    },
-    [disabled],
-  );
+    setIsDragOverMain(false);
+  };
 
-  const handleMainDragOver = useCallback(
-    (event: DragEvent<HTMLDivElement>) => {
-      event.preventDefault();
-      event.stopPropagation();
+  const handleMainDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
 
-      if (!disabled && draggedFileIndex === null) {
-        setIsDragOverMain(true);
-      }
-    },
-    [disabled, draggedFileIndex],
-  );
+    setIsDragOverMain(false);
 
-  const handleMainDragLeave = useCallback(
-    (event: DragEvent<HTMLDivElement>) => {
-      event.preventDefault();
-      event.stopPropagation();
+    if (disabled || draggedFileIndex !== null) return;
 
-      setIsDragOverMain(false);
-    },
-    [],
-  );
+    const droppedFiles = Array.from(event.dataTransfer.files);
 
-  const handleMainDrop = useCallback(
-    (event: DragEvent<HTMLDivElement>) => {
-      event.preventDefault();
-      event.stopPropagation();
+    if (droppedFiles.length > 0) {
+      onFileSelect(droppedFiles);
+    }
+  };
 
-      setIsDragOverMain(false);
+  const handleMainInputChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = Array.from(event.target.files ?? []);
 
-      if (disabled || draggedFileIndex !== null) return;
+    if (!disabled && selectedFiles.length > 0) {
+      onFileSelect(selectedFiles);
+    }
 
-      const droppedFiles = Array.from(event.dataTransfer.files);
+    event.target.value = "";
+  };
 
-      if (droppedFiles.length > 0) {
-        onFileSelect(droppedFiles);
-      }
-    },
-    [disabled, draggedFileIndex, onFileSelect],
-  );
+  const handleFileDragStart = (
+    event: DragEvent<HTMLDivElement>,
+    index: number,
+  ) => {
+    if (disabled || !onReorderFile) return;
 
-  const handleMainInputChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const selectedFiles = Array.from(event.target.files ?? []);
+    event.dataTransfer.effectAllowed = "move";
+    setRawDraggedFileIndex(index);
+  };
 
-      if (!disabled && selectedFiles.length > 0) {
-        onFileSelect(selectedFiles);
-      }
+  const handleFileDragOver = (
+    event: DragEvent<HTMLDivElement>,
+    index: number,
+  ) => {
+    if (disabled || !onReorderFile || draggedFileIndex === null) return;
 
-      event.target.value = "";
-    },
-    [disabled, onFileSelect],
-  );
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = "move";
 
-  const handleFileDragStart = useCallback(
-    (event: DragEvent<HTMLDivElement>, index: number) => {
-      if (disabled || !onReorderFile) return;
+    setRawDragOverFileIndex(index);
+  };
 
-      event.dataTransfer.effectAllowed = "move";
-      setDraggedFileIndex(index);
-    },
-    [disabled, onReorderFile],
-  );
+  const handleFileDrop = (
+    event: DragEvent<HTMLDivElement>,
+    targetIndex: number,
+  ) => {
+    if (disabled || !onReorderFile || draggedFileIndex === null) return;
 
-  const handleFileDragOver = useCallback(
-    (event: DragEvent<HTMLDivElement>, index: number) => {
-      if (disabled || !onReorderFile || draggedFileIndex === null) return;
+    event.preventDefault();
+    event.stopPropagation();
 
-      event.preventDefault();
-      event.stopPropagation();
-      event.dataTransfer.dropEffect = "move";
+    if (
+      draggedFileIndex !== targetIndex &&
+      draggedFileIndex >= 0 &&
+      draggedFileIndex < files.length &&
+      targetIndex >= 0 &&
+      targetIndex < files.length
+    ) {
+      onReorderFile(draggedFileIndex, targetIndex);
+    }
 
-      setDragOverFileIndex(index);
-    },
-    [disabled, draggedFileIndex, onReorderFile],
-  );
-
-  const handleFileDrop = useCallback(
-    (event: DragEvent<HTMLDivElement>, targetIndex: number) => {
-      if (disabled || !onReorderFile || draggedFileIndex === null) return;
-
-      event.preventDefault();
-      event.stopPropagation();
-
-      if (
-        draggedFileIndex !== targetIndex &&
-        draggedFileIndex >= 0 &&
-        draggedFileIndex < files.length &&
-        targetIndex >= 0 &&
-        targetIndex < files.length
-      ) {
-        onReorderFile(draggedFileIndex, targetIndex);
-      }
-
-      resetFileDrag();
-    },
-    [disabled, draggedFileIndex, files.length, onReorderFile, resetFileDrag],
-  );
+    resetFileDrag();
+  };
 
   const handleFileDragEnd = resetFileDrag;
 
-  const handleRemoveFileItem = useCallback(
-    (index: number) => {
-      if (!disabled) {
-        onRemoveFile?.(index);
-      }
-    },
-    [disabled, onRemoveFile],
-  );
+  const handleRemoveFileItem = (index: number) => {
+    if (!disabled) {
+      resetFileDrag();
+      onRemoveFile?.(index);
+    }
+  };
 
-  const handleRowSelectRename = useCallback(
-    (filePath: string, orderValue: string) => {
-      if (disabled || !onRenameFile || !filePath || !orderValue) return;
+  const handleRowSelectRename = (filePath: string, orderValue: string) => {
+    if (disabled || !onRenameFile || !filePath || !orderValue) return;
 
-      const option = ORDER_TIME_OPTIONS.find(
-        ({ value }) => value === orderValue,
-      );
+    const option = ORDER_TIME_OPTIONS.find(
+      ({ value }) => value === orderValue,
+    );
 
-      if (!option) return;
+    if (!option) return;
 
-      setRawOpenMenuPath(null);
-      void onRenameFile(filePath, generateOrderErrorFileName(option.timeLabel));
-    },
-    [disabled, onRenameFile],
-  );
+    setRawOpenMenuPath(null);
+    void onRenameFile(filePath, generateOrderErrorFileName(option.timeLabel));
+  };
 
   return {
     isDragOverMain,

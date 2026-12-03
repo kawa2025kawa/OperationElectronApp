@@ -1,11 +1,9 @@
 // src/renderer/features/operation/components/table/useOperationTable.ts
 
 import {
-  useCallback,
   useDeferredValue,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
 } from "react";
 import { useTable, type ColumnFiltersState } from "@tanstack/react-table";
@@ -35,8 +33,6 @@ import {
 import { useOperationTableContextMenuStore } from "./useOperationTableContextMenu";
 
 export function useOperationTable() {
-  "use no memo";
-
   const isViewActive = useIsViewActive();
   const headerContainerRef = useRef<HTMLDivElement | null>(null);
   const virtualizerRef = useRef<TableRowVirtualizer | null>(null);
@@ -94,14 +90,10 @@ export function useOperationTable() {
     });
   }, [isSummaryFilterActive, ensureOperationAndTodayData]);
 
-  const rows = useMemo(
-    () =>
-      selectActiveOperationRows(
-        { tableRowsByMode },
-        currentMode,
-        isSummaryFilterActive,
-      ),
-    [tableRowsByMode, currentMode, isSummaryFilterActive],
+  const rows = selectActiveOperationRows(
+    { tableRowsByMode },
+    currentMode,
+    isSummaryFilterActive,
   );
 
   const isFiltered = Boolean(deferredSearchTerm) || isSummaryFilterActive;
@@ -111,18 +103,15 @@ export function useOperationTable() {
 
   const canRestoreScroll = !isSwitchingMode && rows.length > 0;
 
-  const syncHeaderScrollLeft = useCallback((scrollLeft: number) => {
+  const syncHeaderScrollLeft = (scrollLeft: number) => {
     if (headerContainerRef.current) {
       headerContainerRef.current.scrollLeft = scrollLeft;
     }
-  }, []);
+  };
 
-  const handleAfterRestore = useCallback(
-    ({ top }: { top: number; left: number }) => {
-      virtualizerRef.current?.scrollToOffset(top, { align: "start" });
-    },
-    [],
-  );
+  const handleAfterRestore = ({ top }: { top: number; left: number }) => {
+    virtualizerRef.current?.scrollToOffset(top, { align: "start" });
+  };
 
   const { containerRef, handleScroll: handlePersistentScroll } =
     usePersistentScroll<HTMLDivElement>({
@@ -139,10 +128,10 @@ export function useOperationTable() {
 
   const contextMenuStore = useOperationTableContextMenuStore();
 
-  const handleTableScroll = useCallback(() => {
+  const handleTableScroll = () => {
     contextMenuStore.close();
     handlePersistentScroll();
-  }, [contextMenuStore, handlePersistentScroll]);
+  };
 
   useLayoutEffect(() => {
     const header = headerContainerRef.current;
@@ -150,23 +139,16 @@ export function useOperationTable() {
     if (header && body) header.scrollLeft = body.scrollLeft;
   }, [containerRef, currentMode, isSummaryFilterActive]);
 
-  const columns = useMemo(
-    () => getOperationColumns(currentMode, isSummaryFilterActive),
-    [currentMode, isSummaryFilterActive],
-  );
+  const columns = getOperationColumns(currentMode, isSummaryFilterActive);
 
-  const globalFilterFn = useMemo(
-    () => createRegistryGlobalFilter<TableFeaturesType, OperationViewItem>(),
-    [],
-  );
+  const globalFilterFn = createRegistryGlobalFilter<
+    TableFeaturesType,
+    OperationViewItem
+  >();
 
-  const columnFilters = useMemo<ColumnFiltersState>(
-    () =>
-      summaryStatusFilter
-        ? [{ id: "status", value: summaryStatusFilter }]
-        : [],
-    [summaryStatusFilter],
-  );
+  const columnFilters: ColumnFiltersState = summaryStatusFilter
+    ? [{ id: "status", value: summaryStatusFilter }]
+    : [];
 
   const table = useTable({
     features: OPERATION_TABLE_FEATURES,
@@ -180,17 +162,13 @@ export function useOperationTable() {
     },
   });
 
-  const columnWidths = useMemo(
-    () =>
-      columns.map((column, index) => {
-        const meta = column.meta as OperationColumnMeta | undefined;
-        return {
-          id: column.id ?? String(index),
-          width: meta?.width ?? "auto",
-        };
-      }),
-    [columns],
-  );
+  const columnWidths = columns.map((column, index) => {
+    const meta = column.meta as OperationColumnMeta | undefined;
+    return {
+      id: column.id ?? String(index),
+      width: meta?.width ?? "auto",
+    };
+  });
 
   const tableRowsModel = table.getRowModel().rows;
   const colSpanCount = Math.max(columns.length, 1);
@@ -202,34 +180,28 @@ export function useOperationTable() {
     virtualizerRef,
   });
 
-  const handleRowClick = useCallback(
-    (kanriNo: string) => {
-      setSelectedId(currentMode, kanriNo);
-      if (isSummaryFilterActive) {
-        const trimmed = kanriNo.trim();
-        const isInOperation = tableRowsByMode.operation.some(
-          (item) => item.kanriNo.trim() === trimmed,
-        );
-        const isInToday = tableRowsByMode.today.some(
-          (item) => item.kanriNo.trim() === trimmed,
-        );
-        if (isInOperation) setSelectedId(VIEW_MODES.OPERATION, kanriNo);
-        if (isInToday) setSelectedId(VIEW_MODES.TODAY, kanriNo);
-      }
-    },
-    [currentMode, isSummaryFilterActive, setSelectedId, tableRowsByMode],
-  );
+  const handleRowClick = (kanriNo: string) => {
+    setSelectedId(currentMode, kanriNo);
+    if (isSummaryFilterActive) {
+      const trimmed = kanriNo.trim();
+      const isInOperation = tableRowsByMode.operation.some(
+        (item) => item.kanriNo.trim() === trimmed,
+      );
+      const isInToday = tableRowsByMode.today.some(
+        (item) => item.kanriNo.trim() === trimmed,
+      );
+      if (isInOperation) setSelectedId(VIEW_MODES.OPERATION, kanriNo);
+      if (isInToday) setSelectedId(VIEW_MODES.TODAY, kanriNo);
+    }
+  };
 
-  const handleMarkSuccess = useCallback(
-    (kanriNo: string) => {
-      updateOperationStatus({
-        kanriNo,
-        status: JOB_STATUS.SUCCESS,
-        comment: "",
-      });
-    },
-    [updateOperationStatus],
-  );
+  const handleMarkSuccess = (kanriNo: string) => {
+    updateOperationStatus({
+      kanriNo,
+      status: JOB_STATUS.SUCCESS,
+      comment: "",
+    });
+  };
 
   return {
     headerContainerRef,

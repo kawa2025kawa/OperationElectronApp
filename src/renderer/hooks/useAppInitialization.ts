@@ -1,6 +1,6 @@
 // src/renderer/hooks/useAppInitialization.ts
 
-import { useCallback, useEffect } from "react";
+import { useEffect } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useAppStore } from "@renderer/store";
 
@@ -13,9 +13,9 @@ export function useAppInitialization() {
     })),
   );
 
-  const handleOverlayClick = useCallback(() => {
+  const handleOverlayClick = () => {
     setSidebarOpen(false);
-  }, [setSidebarOpen]);
+  };
 
   useEffect(() => {
     void initializeApp();

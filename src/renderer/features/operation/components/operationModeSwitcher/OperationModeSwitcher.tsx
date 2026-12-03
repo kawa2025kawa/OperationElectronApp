@@ -1,6 +1,5 @@
 // src/renderer/features/operation/components/operationModeSwitcher/OperationModeSwitcher.tsx
 
-import { memo, useCallback, useMemo } from "react";
 import { SegmentedControl } from "@renderer/components/ui/toggle/SegmentedControl";
 import {
   VIEW_MODES,
@@ -13,26 +12,19 @@ interface OperationModeSwitcherProps {
   readonly onModeChange: (mode: ViewMode) => void;
 }
 
-export const OperationModeSwitcher = memo(function OperationModeSwitcher({
+export function OperationModeSwitcher({
   currentMode,
   onModeChange,
 }: OperationModeSwitcherProps) {
-  const modeItems = useMemo(
-    () =>
-      Object.values(VIEW_MODES).map((mode) => ({
+  const modeItems = Object.values(VIEW_MODES).map((mode) => ({
         id: mode,
         label: VIEW_MODE_LABELS[mode],
-      })),
-    [],
-  );
+      }));
 
-  const handleModeChange = useCallback(
-    (mode: ViewMode): void => {
+  const handleModeChange = (mode: ViewMode): void => {
       if (mode === currentMode) return;
       onModeChange(mode);
-    },
-    [currentMode, onModeChange],
-  );
+    };
 
   return (
     <SegmentedControl
@@ -43,6 +35,4 @@ export const OperationModeSwitcher = memo(function OperationModeSwitcher({
       fullWidth
     />
   );
-});
-
-OperationModeSwitcher.displayName = "OperationModeSwitcher";
+}

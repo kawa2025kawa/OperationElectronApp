@@ -1,6 +1,5 @@
 // src/renderer/features/other/OtherView.tsx
 
-import { memo, useMemo } from "react";
 import {
   openGiftMdModal,
   openGmailModal,
@@ -14,11 +13,10 @@ import * as styles from "./otherView.css";
 
 const OKI_URL = "https://oki-corefido-connect.accel-mart.com/imart/login";
 
-export const OtherView = memo(() => {
+export const OtherView = () => {
   const openGlobalModal = useAppStore((state) => state.openGlobalModal);
 
-  const cards = useMemo(
-    () => [
+  const cards = [
       {
         id: "pdf",
         label: "Tempomatic PDF",
@@ -54,9 +52,7 @@ export const OtherView = memo(() => {
           );
         },
       },
-    ],
-    [openGlobalModal],
-  );
+    ];
 
   return (
     <div className={styles.container}>
@@ -74,6 +70,4 @@ export const OtherView = memo(() => {
       </div>
     </div>
   );
-});
-
-OtherView.displayName = "OtherView";
+};

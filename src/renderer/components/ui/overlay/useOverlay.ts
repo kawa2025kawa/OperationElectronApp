@@ -1,6 +1,6 @@
 // src/renderer/components/ui/overlay/useOverlay.ts
 
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useAppStore } from "@renderer/store";
 import { isInitStatusSettled } from "@renderer/store/slices/initSlice";
@@ -51,10 +51,7 @@ export function useAppStartupLoader() {
     })),
   );
 
-  const isSettled = useMemo(
-    () => isInitStatusSettled(initStatus),
-    [initStatus],
-  );
+  const isSettled = isInitStatusSettled(initStatus);
 
   useEffect(() => {
     if (!isSettled || isInitializing || isInitialLoaded) {
@@ -70,18 +67,14 @@ export function useAppStartupLoader() {
     };
   }, [isSettled, isInitializing, isInitialLoaded, completeInitialLoad]);
 
-  const statusRows = useMemo(
-    () =>
-      (Object.entries(initStatus) as Array<[keyof InitStatus, string]>).map(
+  const statusRows = (Object.entries(initStatus) as Array<[keyof InitStatus, string]>).map(
         ([key, value]) => ({
           key: String(key),
           label: PANEL_LABELS[key],
           value,
           toneClass: getStatusTone(value),
         }),
-      ),
-    [initStatus],
-  );
+      );
 
   const currentTarget =
     statusRows.find((row) => row.value === "LOADING")?.label ?? null;

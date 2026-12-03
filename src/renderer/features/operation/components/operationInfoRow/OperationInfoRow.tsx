@@ -1,7 +1,5 @@
 // src/renderer/features/operation/components/operationInfoRow/OperationInfoRow.tsx
 
-import { memo } from "react";
-
 import { StatusBadge } from "@renderer/components/ui/badge/StatusBadge";
 import {
   isJobStatus,
@@ -11,7 +9,7 @@ import * as styles from "./operationInfoRow.css";
 
 type OperationInfoRowProps = InfoRowData;
 
-export const OperationInfoRow = memo(function OperationInfoRow({
+export function OperationInfoRow({
   label,
   value,
   type,
@@ -27,6 +25,5 @@ export const OperationInfoRow = memo(function OperationInfoRow({
       </span>
     </div>
   );
-});
+}
 
-OperationInfoRow.displayName = "OperationInfoRow";

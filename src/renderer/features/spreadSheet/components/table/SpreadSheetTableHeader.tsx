@@ -1,15 +1,19 @@
 // src/renderer/features/spreadSheet/components/table/SpreadSheetTableHeader.tsx
 
 import type { ReactNode } from "react";
-import type { RowData } from "@tanstack/react-table";
+import type { HeaderGroup, RowData } from "@tanstack/react-table";
 import { clsx } from "clsx";
 
+import type { SpreadSheetTableFeatures } from "./spreadsheetTableConfig";
 import type { SpreadSheetTableInstance } from "./useSpreadSheetTable";
 import { useSpreadSheetTableHeader } from "./useSpreadSheetTableHeader";
 import * as styles from "./spreadSheetTable.css";
 
 interface SpreadSheetTableHeaderProps<TData extends RowData> {
   readonly table: SpreadSheetTableInstance<TData>;
+  readonly headerGroups: ReadonlyArray<
+    HeaderGroup<SpreadSheetTableFeatures, TData>
+  >;
   readonly variant: "grouped" | "standard";
   readonly placeholderColumnId?: string;
   readonly placeholderContent?: ReactNode;
@@ -17,14 +21,13 @@ interface SpreadSheetTableHeaderProps<TData extends RowData> {
 
 export function SpreadSheetTableHeader<TData extends RowData>({
   table,
+  headerGroups,
   variant,
   placeholderColumnId,
   placeholderContent,
 }: SpreadSheetTableHeaderProps<TData>) {
-  "use no memo";
-
   const { groupedCells, standardGroups } = useSpreadSheetTableHeader(
-    table,
+    headerGroups,
     placeholderColumnId,
     placeholderContent,
   );

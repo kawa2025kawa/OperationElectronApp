@@ -1,6 +1,6 @@
 // src/renderer/components/layout/sidebar/Sidebar.tsx
 
-import { memo, startTransition, useCallback } from "react";
+import { startTransition } from "react";
 import { clsx } from "clsx";
 import { useShallow } from "zustand/shallow";
 
@@ -13,7 +13,7 @@ import { useAppStore } from "@renderer/store";
 
 import * as styles from "./sidebar.css";
 
-export const Sidebar = memo(function Sidebar() {
+export function Sidebar() {
   const {
     currentView,
     isSidebarOpen,
@@ -30,17 +30,14 @@ export const Sidebar = memo(function Sidebar() {
     })),
   );
 
-  const handleItemClick = useCallback(
-    (view: AppViewId) => {
+  const handleItemClick = (view: AppViewId) => {
       setSidebarOpen(false);
       if (view === currentView) return;
 
       startTransition(() => {
         setCurrentView(view);
       });
-    },
-    [currentView, setSidebarOpen, setCurrentView],
-  );
+    };
 
   return (
     <aside
@@ -67,6 +64,4 @@ export const Sidebar = memo(function Sidebar() {
       </ul>
     </aside>
   );
-});
-
-Sidebar.displayName = "Sidebar";
+}

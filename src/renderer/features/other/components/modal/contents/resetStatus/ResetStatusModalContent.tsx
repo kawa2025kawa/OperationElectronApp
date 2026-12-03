@@ -1,6 +1,6 @@
 // src/renderer/features/other/components/modal/contents/resetStatus/ResetStatusModalContent.tsx
 
-import { memo, useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import * as scriptStyles from "@renderer/features/operation/components/modal/scriptModal/scriptModalContent.css";
@@ -65,8 +65,7 @@ function getResetViewContent(phase: ResetPhase): {
   }
 }
 
-export const ResetStatusModalContent: GlobalModalComponent = memo(
-  function ResetStatusModalContent() {
+export const ResetStatusModalContent: GlobalModalComponent = function ResetStatusModalContent() {
     const resetAllOperationStatuses = useAppStore(
       (state) => state.resetAllOperationStatuses,
     );
@@ -78,7 +77,7 @@ export const ResetStatusModalContent: GlobalModalComponent = memo(
     const isFinished =
       phase.status === "completed" || phase.status === "error";
 
-    const handleReset = useCallback(async () => {
+    const handleReset = async () => {
       if (isExecutingRef.current || isFinished) return;
 
       isExecutingRef.current = true;
@@ -113,7 +112,7 @@ export const ResetStatusModalContent: GlobalModalComponent = memo(
       } finally {
         isExecutingRef.current = false;
       }
-    }, [isFinished, resetAllOperationStatuses]);
+    };
 
     useModalFooterSync({
       message: undefined,
@@ -138,7 +137,5 @@ export const ResetStatusModalContent: GlobalModalComponent = memo(
         </div>
       </div>
     );
-  },
-);
+  };
 
-ResetStatusModalContent.displayName = "ResetStatusModalContent";

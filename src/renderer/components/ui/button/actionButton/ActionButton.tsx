@@ -1,6 +1,6 @@
 // src/renderer/components/ui/button/actionButton/ActionButton.tsx
 
-import { memo, type ButtonHTMLAttributes } from "react";
+import { type ButtonHTMLAttributes } from "react";
 import * as styles from "./actionButton.css";
 
 // export を外してファイル内限定に（Knip 警告解消）
@@ -11,7 +11,7 @@ export interface ActionButtonProps extends ButtonHTMLAttributes<HTMLButtonElemen
   active?: boolean;
 }
 
-export const ActionButton = memo(function ActionButton({
+export function ActionButton({
   children,
   variant = "default",
   active,
@@ -34,4 +34,4 @@ export const ActionButton = memo(function ActionButton({
       {children}
     </button>
   );
-});
+}

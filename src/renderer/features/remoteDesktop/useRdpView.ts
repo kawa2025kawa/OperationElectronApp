@@ -1,6 +1,6 @@
 // src/renderer/features/remoteDesktop/useRdpView.ts
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { rdpIpcService } from "@renderer/services/ipcServices";
 import { toErrorMessage } from "@renderer/utils/rendererUtils";
@@ -22,29 +22,33 @@ export function useRdpView() {
     };
   }, []);
 
-  const fetchRdpTargets = useCallback(async () => {
-    if (isFetchingRef.current) return;
-    isFetchingRef.current = true;
-    setIsRdpLoading(true);
+  useEffect(() => {
+    const fetchRdpTargets = async () => {
+      if (isFetchingRef.current) return;
+      isFetchingRef.current = true;
+      setIsRdpLoading(true);
 
-    try {
-      const targets = await rdpIpcService.getMasters();
-      if (isMountedRef.current) {
-        setRdpTargets(targets);
+      try {
+        const targets = await rdpIpcService.getMasters();
+        if (isMountedRef.current) {
+          setRdpTargets(targets);
+        }
+      } catch (error: unknown) {
+        if (isMountedRef.current) {
+          toast.error(`RDP取得エラー: ${toErrorMessage(error)}`);
+        }
+      } finally {
+        isFetchingRef.current = false;
+        if (isMountedRef.current) {
+          setIsRdpLoading(false);
+        }
       }
-    } catch (error: unknown) {
-      if (isMountedRef.current) {
-        toast.error(`RDP取得エラー: ${toErrorMessage(error)}`);
-      }
-    } finally {
-      isFetchingRef.current = false;
-      if (isMountedRef.current) {
-        setIsRdpLoading(false);
-      }
-    }
+    };
+
+    void fetchRdpTargets();
   }, []);
 
-  const runRdp = useCallback(async (name: string) => {
+  const runRdp = async (name: string) => {
     const normalized = name.trim();
     if (!normalized || launchingNamesRef.current.has(normalized)) {
       return;
@@ -60,11 +64,7 @@ export function useRdpView() {
         launchingNamesRef.current.delete(normalized);
       }, RDP_LAUNCH_COOLDOWN_MS);
     }
-  }, []);
-
-  useEffect(() => {
-    void fetchRdpTargets();
-  }, [fetchRdpTargets]);
+  };
 
   return {
     rdpTargets,

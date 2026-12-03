@@ -1,6 +1,5 @@
 // src/renderer/components/layout/navbar/Navbar.tsx
 
-import { memo } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import { HamburgerButton } from "./components/hamburgerButton/HamburgerButton";
@@ -15,7 +14,7 @@ import { useAppStore, type AppState } from "@renderer/store";
 
 import * as styles from "./navbar.css";
 
-export const Navbar = memo(function Navbar() {
+export function Navbar() {
   const { currentView, isInitialLoaded, isAuthenticated } = useAppStore(
     useShallow((state: AppState) => ({
       currentView: state.currentView,
@@ -52,6 +51,4 @@ export const Navbar = memo(function Navbar() {
       </div>
     </nav>
   );
-});
-
-Navbar.displayName = "Navbar";
+}

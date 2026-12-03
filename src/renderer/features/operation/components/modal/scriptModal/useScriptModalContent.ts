@@ -1,6 +1,6 @@
 // src/renderer/features/operation/components/modal/scriptModal/useScriptModalContent.ts
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { operationService } from "@renderer/features/operation/service/operationService";
 import { getScriptFileRule } from "@renderer/features/operation/utils/scriptFileRules";
 import {
@@ -60,15 +60,9 @@ export function useScriptModalContent(
     (key) => key.key.trim().toLowerCase() === scriptKey.trim().toLowerCase(),
   );
   const isFileSelectionRequired = Boolean(matchedKey?.requiresFileSelection);
-  const fileRule = useMemo(
-    () => getScriptFileRule(matchedKey?.key ?? scriptKey),
-    [matchedKey?.key, scriptKey],
-  );
+  const fileRule = getScriptFileRule(matchedKey?.key ?? scriptKey);
 
-  const selectionStatus = useMemo(
-    () => fileRule?.getSelectionStatus(fileSelection.files),
-    [fileRule, fileSelection.files],
-  );
+  const selectionStatus = fileRule?.getSelectionStatus(fileSelection.files);
 
   const kanriNo = String(item?.kanriNo ?? "");
   const targetName = item?.workName;
@@ -93,7 +87,7 @@ export function useScriptModalContent(
     !scriptKey ||
     !isFileConditionMet;
 
-  const idleMessage = useMemo<InfoBoxMessage | null>(() => {
+  const idleMessage: InfoBoxMessage | null = (() => {
     if (fileSelection.error) {
       return { text: fileSelection.error, type: "error" };
     }
@@ -104,7 +98,7 @@ export function useScriptModalContent(
       return { text: fileRule.initialMessage, type: "info" };
     }
     return null;
-  }, [fileSelection.error, selectionStatus?.message, fileRule?.initialMessage]);
+  })();
 
   const infoMessage = getScriptInfoMessage(
     executionState,
@@ -112,8 +106,7 @@ export function useScriptModalContent(
     idleMessage,
   );
 
-  const handleFileSelect = useCallback(
-    (files: File[]) => {
+  const handleFileSelect = (files: File[]) => {
       if (isExecutingRef.current) return;
 
       const items = toScriptFileItems(files);
@@ -144,26 +137,24 @@ export function useScriptModalContent(
           error: null,
         };
       });
-    },
-    [fileRule],
-  );
+    };
 
-  const handleRemoveFile = useCallback((index: number) => {
+  const handleRemoveFile = (index: number) => {
     if (isExecutingRef.current) return;
 
     setFileSelection((current) => ({
       files: current.files.filter((_, currentIndex) => currentIndex !== index),
       error: null,
     }));
-  }, []);
+  };
 
-  const handleOpenArtifact = useCallback((artifactPath: string) => {
+  const handleOpenArtifact = (artifactPath: string) => {
     void operationService
       .openExternal(artifactPath, "成果物を開けませんでした")
       .catch(() => undefined);
-  }, []);
+  };
 
-  const handleExecute = useCallback(async () => {
+  const handleExecute = async () => {
     if (isExecuteDisabled || isExecutingRef.current) return;
 
     const filePaths = fileSelection.files
@@ -204,16 +195,7 @@ export function useScriptModalContent(
     } finally {
       isExecutingRef.current = false;
     }
-  }, [
-    isExecuteDisabled,
-    fileSelection.files,
-    isFileSelectionRequired,
-    kanriNo,
-    scriptKey,
-    targetName,
-    fetchTableData,
-    currentMode,
-  ]);
+  };
 
   useModalFooterSync({
     isProcessing: isExecuting,

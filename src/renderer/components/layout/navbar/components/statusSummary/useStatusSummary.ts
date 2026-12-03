@@ -1,6 +1,5 @@
 // src/renderer/components/layout/navbar/components/statusSummary/useStatusSummary.ts
 
-import { useCallback, useMemo } from "react";
 import { useShallow } from "zustand/shallow";
 
 import { useAppStore } from "@renderer/store";
@@ -82,7 +81,7 @@ export const useStatusSummary = () => {
     })),
   );
 
-  const items = useMemo<StatusSummaryItemData[]>(() => {
+  const items = (() => {
     return SUMMARY_DISPLAY_ORDER.map((key) => {
       const value = getSummaryValue(summary, key);
       const isActive =
@@ -99,19 +98,16 @@ export const useStatusSummary = () => {
         isInteractive: key !== "progress",
       };
     });
-  }, [summary, summaryStatusFilter]);
+  })();
 
-  const handleClick = useCallback(
-    (key: SummaryDisplayKey) => {
+  const handleClick = (key: SummaryDisplayKey) => {
       if (key === "progress") return;
       if (key === "total") {
         setSummaryStatusFilter(null);
         return;
       }
       toggleSummaryStatusFilter(key as JobStatus);
-    },
-    [setSummaryStatusFilter, toggleSummaryStatusFilter],
-  );
+    };
 
   return {
     items,

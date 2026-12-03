@@ -1,6 +1,5 @@
 // src/renderer/components/layout/footer/useFooterLogic.ts
 
-import { useCallback, useMemo } from "react";
 import type { ChangeEvent } from "react";
 import { useShallow } from "zustand/shallow";
 
@@ -34,21 +33,15 @@ export const useFooterLogic = () => {
     })),
   );
 
-  const handleSearchChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
+  const handleSearchChange = (event: ChangeEvent<HTMLInputElement>) => {
       setSearchTerm(event.target.value);
-    },
-    [setSearchTerm],
-  );
+    };
 
-  const handleToggleCenter = useCallback(
-    (id: CenterId) => {
+  const handleToggleCenter = (id: CenterId) => {
       void toggleCenter(id);
-    },
-    [toggleCenter],
-  );
+    };
 
-  const centers = useMemo<readonly FooterCenterItem[]>(() => {
+  const centers: readonly FooterCenterItem[] = (() => {
     const activeMap: Record<CenterId, boolean> = {
       "1C": is1CActive,
       "2C": is2CActive,
@@ -59,7 +52,7 @@ export const useFooterLogic = () => {
       id,
       isActive: activeMap[id],
     }));
-  }, [is1CActive, is2CActive, is3CActive]);
+  })();
 
   return {
     centers,

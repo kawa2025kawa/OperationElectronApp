@@ -1,6 +1,5 @@
 // src/renderer/features/spreadSheet/components/modal/useScheduleModalContent.ts
 
-import { useCallback, useMemo } from "react";
 import { useAppStore } from "@renderer/store";
 import { EMPTY_VALUE_FALLBACK } from "@renderer/utils/rendererUtils";
 import {
@@ -32,7 +31,7 @@ export function useScheduleModalContent(data: ScheduleModalTarget) {
 
   const hasScheduleLink = Boolean(data?.hasScheduleLink && data?.id);
 
-  const handleOpenSchedule = useCallback(() => {
+  const handleOpenSchedule = () => {
     if (!hasScheduleLink || !data?.id) return;
 
     const sheetId = isJugyoin
@@ -40,26 +39,17 @@ export function useScheduleModalContent(data: ScheduleModalTarget) {
       : SHEETS.KOKYUHYO.sheetName;
 
     void spreadSheetService.openStaffSchedule(sheetId, data.id);
-  }, [hasScheduleLink, data?.id, isJugyoin]);
+  };
 
-  const profile = useMemo(
-    () => ({
+  const profile = ({
       position: data?.position || EMPTY_VALUE_FALLBACK,
       email: data?.email || EMPTY_VALUE_FALLBACK,
       extension: data?.naisen || EMPTY_VALUE_FALLBACK,
       mobileShort: data?.tanshuku || EMPTY_VALUE_FALLBACK,
       mobile: data?.contactMobile || EMPTY_VALUE_FALLBACK,
-    }),
-    [
-      data?.position,
-      data?.email,
-      data?.naisen,
-      data?.tanshuku,
-      data?.contactMobile,
-    ],
-  );
+    });
 
-  const schedules = useMemo(() => {
+  const schedules = (() => {
     const baseDate = resolveScheduleBaseDate(updatedAt);
 
     return SCHEDULE_DAY_DEFINITIONS.map(({ prefix, label, offsetDays }) => ({
@@ -70,7 +60,7 @@ export function useScheduleModalContent(data: ScheduleModalTarget) {
       pmStatus: data?.[`${prefix}PmStatus`] || EMPTY_VALUE_FALLBACK,
       pmDetail: data?.[`${prefix}PmDetail`] || EMPTY_VALUE_FALLBACK,
     }));
-  }, [updatedAt, data]);
+  })();
 
   return {
     state: {

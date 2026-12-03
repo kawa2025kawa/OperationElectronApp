@@ -1,6 +1,6 @@
 // src/renderer/features/other/components/modal/contents/statusSync/useStatusSyncModalContent.ts
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { operationService } from "@renderer/features/operation/service/operationService";
 import { useModalFooterSync } from "@renderer/hooks/useModalFooterSync";
 import { useAppStore } from "@renderer/store";
@@ -36,7 +36,7 @@ function useSyncRunner(params: {
     action,
   } = params;
 
-  const [isExecuting, setIsExecuting] = useState(false);
+  const [isExecuting, startTransition] = useTransition();
   const [isFinished, setIsFinished] = useState(false);
   const [infoMessage, setInfoMessage] = useState<StatusSyncInfoMessage>({
     text: initialText,
@@ -44,24 +44,24 @@ function useSyncRunner(params: {
   });
   const isExecutingRef = useRef(false);
 
-  const execute = useCallback(async () => {
+  const execute = () => {
     if (isExecutingRef.current || isFinished) return;
     isExecutingRef.current = true;
-    setIsExecuting(true);
-    try {
-      const successText = await action();
-      setInfoMessage({ text: successText, type: "success" });
-      setIsFinished(true);
-    } catch (error) {
-      setInfoMessage({
-        text: toErrorMessage(error, errorFallback),
-        type: "error",
-      });
-    } finally {
-      isExecutingRef.current = false;
-      setIsExecuting(false);
-    }
-  }, [isFinished, action, errorFallback]);
+    startTransition(async () => {
+      try {
+        const successText = await action();
+        setInfoMessage({ text: successText, type: "success" });
+        setIsFinished(true);
+      } catch (error) {
+        setInfoMessage({
+          text: toErrorMessage(error, errorFallback),
+          type: "error",
+        });
+      } finally {
+        isExecutingRef.current = false;
+      }
+    });
+  };
 
   useModalFooterSync({
     message: undefined,

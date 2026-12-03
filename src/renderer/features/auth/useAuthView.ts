@@ -1,6 +1,5 @@
 // src/renderer/features/auth/useAuthView.ts
 
-import { useCallback } from "react";
 import { toast } from "sonner";
 import { useShallow } from "zustand/react/shallow";
 import { useAppStore } from "@renderer/store";
@@ -32,7 +31,7 @@ export function useAuthView() {
 
   const isProcessing = isChecking || isGlobalProcessing;
 
-  const handleAuthToggle = useCallback(async (): Promise<void> => {
+  const handleAuthToggle = async (): Promise<void> => {
     if (isProcessing) return;
 
     const isLogin = !isAuthenticated;
@@ -59,7 +58,7 @@ export function useAuthView() {
     } finally {
       setGlobalProcessing(null);
     }
-  }, [isProcessing, isAuthenticated, login, logout, setGlobalProcessing]);
+  };
 
   const authState: AuthState = isProcessing
     ? "loading"

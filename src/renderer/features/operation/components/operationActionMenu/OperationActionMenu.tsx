@@ -1,6 +1,5 @@
 ﻿// src/renderer/features/operation/components/operationActionMenu/OperationActionMenu.tsx
 
-import { memo } from "react";
 import { Menu } from "@base-ui/react/menu";
 
 import type { OperationViewItem } from "@shared/types/operation/operationTypes";
@@ -12,7 +11,7 @@ interface OperationActionMenuProps {
   readonly selectedItem?: OperationViewItem;
 }
 
-export const OperationActionMenu = memo(function OperationActionMenu({
+export function OperationActionMenu({
   selectedItem,
 }: OperationActionMenuProps) {
   const { actions, isMenuEnabled, handleActionSelect } =
@@ -49,6 +48,5 @@ export const OperationActionMenu = memo(function OperationActionMenu({
       </Menu.Portal>
     </Menu.Root>
   );
-});
+}
 
-OperationActionMenu.displayName = "OperationActionMenu";

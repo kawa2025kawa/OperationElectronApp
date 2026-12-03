@@ -1,6 +1,6 @@
 // src/renderer/features/operation/useOperationView.ts
 
-import { useCallback, useMemo, useTransition } from "react";
+import { useTransition } from "react";
 import { useShallow } from "zustand/shallow";
 import { VIEW_MODES, type ViewMode } from "@renderer/registry/appRegistry";
 import { useAppStore } from "@renderer/store";
@@ -29,43 +29,32 @@ export function useOperationView() {
 
   const isSummaryFilterActive = summaryStatusFilter !== null;
 
-  const rows = useMemo(
-    () =>
-      selectActiveOperationRows(
+  const rows = selectActiveOperationRows(
         { tableRowsByMode },
         currentMode,
         isSummaryFilterActive,
-      ),
-    [tableRowsByMode, currentMode, isSummaryFilterActive],
-  );
+      );
 
-  const selectedItem = useMemo(() => {
+  const selectedItem = (() => {
     const targetId = selectedId.trim();
     return targetId
       ? rows.find((row) => row.kanriNo.trim() === targetId)
       : undefined;
-  }, [rows, selectedId]);
+  })();
 
   const status = selectedItem?.status ?? JOB_STATUS.SCHEDULED;
 
-  const infoRows = useMemo(
-    () =>
-      createInfoRows(
+  const infoRows = createInfoRows(
         isSummaryFilterActive ? VIEW_MODES.TODAY : currentMode,
         selectedItem,
         status,
-      ),
-    [isSummaryFilterActive, currentMode, selectedItem, status],
-  );
+      );
 
-  const handleModeChange = useCallback(
-    (mode: ViewMode): void => {
+  const handleModeChange = (mode: ViewMode): void => {
       startTransition(() => {
         setMode(mode);
       });
-    },
-    [setMode],
-  );
+    };
 
   return {
     currentMode,

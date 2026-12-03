@@ -1,6 +1,5 @@
 // src/renderer/components/ui/badge/StatusBadge.tsx
 
-import { memo } from "react";
 import { clsx } from "clsx";
 
 import { normalizeDisplayStatus } from "@renderer/features/operation/utils/operationDisplayUtils";
@@ -16,12 +15,12 @@ interface StatusBadgeProps {
   status?: JobStatus;
 }
 
-export const StatusBadge = memo<StatusBadgeProps>(
-  ({ status = JOB_STATUS.SCHEDULED }) => {
-    const displayStatus = normalizeDisplayStatus(status);
-    const toneClass = styles.tone[displayStatus] ?? styles.tone.scheduled;
-    const label = JOB_STATUS_LABEL[displayStatus] ?? displayStatus;
+export function StatusBadge({
+  status = JOB_STATUS.SCHEDULED,
+}: StatusBadgeProps) {
+  const displayStatus = normalizeDisplayStatus(status);
+  const toneClass = styles.tone[displayStatus] ?? styles.tone.scheduled;
+  const label = JOB_STATUS_LABEL[displayStatus] ?? displayStatus;
 
-    return <div className={clsx(styles.badge, toneClass)}>{label}</div>;
-  },
-);
+  return <div className={clsx(styles.badge, toneClass)}>{label}</div>;
+}

@@ -1,6 +1,5 @@
 // src/renderer/features/remoteDesktop/RdpView.tsx
 
-import { memo, useCallback } from "react";
 import { UnknownView } from "@renderer/layout/MainView";
 import { useRdpView } from "./useRdpView";
 import * as styles from "./rdpView.css";
@@ -11,14 +10,14 @@ interface RdpCardProps {
   readonly onRun: (name: string) => void;
 }
 
-const RdpCard = memo(function RdpCard({
+function RdpCard({
   name,
   ipAddress,
   onRun,
 }: RdpCardProps) {
-  const handleClick = useCallback(() => {
+  const handleClick = () => {
     onRun(name);
-  }, [name, onRun]);
+  };
 
   return (
     <button className={styles.card} onClick={handleClick} type="button">
@@ -26,9 +25,9 @@ const RdpCard = memo(function RdpCard({
       <span className={styles.cardHost}>{ipAddress}</span>
     </button>
   );
-});
+}
 
-export const RdpView = memo(function RdpView() {
+export function RdpView() {
   const { rdpTargets, isRdpLoading, runRdp } = useRdpView();
 
   if (isRdpLoading) {
@@ -53,6 +52,4 @@ export const RdpView = memo(function RdpView() {
       </div>
     </div>
   );
-});
-
-RdpView.displayName = "RdpView";
+}

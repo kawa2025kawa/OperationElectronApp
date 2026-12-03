@@ -1,10 +1,8 @@
 // src/renderer/features/spreadSheet/components/table/useSpreadSheetTable.ts
 
 import {
-  useCallback,
   useDeferredValue,
   useLayoutEffect,
-  useMemo,
   useRef,
 } from "react";
 import {
@@ -35,8 +33,6 @@ export function useSpreadSheetTable<TData extends RowData>(
   columns: TableOptions<SpreadSheetTableFeatures, TData>["columns"],
   getRowId: (row: TData, index: number) => string,
 ) {
-  "use no memo";
-
   const isViewActive = useIsViewActive();
   const headerWrapperRef = useRef<HTMLDivElement | null>(null);
   const virtualizerRef = useRef<TableRowVirtualizer | null>(null);
@@ -46,10 +42,10 @@ export function useSpreadSheetTable<TData extends RowData>(
 
   const safeRows = rows ?? (EMPTY_ROWS as readonly TData[]);
 
-  const globalFilterFn = useMemo(
-    () => createRegistryGlobalFilter<SpreadSheetTableFeatures, TData>(),
-    [],
-  );
+  const globalFilterFn = createRegistryGlobalFilter<
+    SpreadSheetTableFeatures,
+    TData
+  >();
 
   const table = useTable({
     features: SPREADSHEET_TABLE_FEATURES,
@@ -66,20 +62,17 @@ export function useSpreadSheetTable<TData extends RowData>(
     },
   });
 
-  const syncHeaderScrollLeft = useCallback((scrollLeft: number) => {
+  const syncHeaderScrollLeft = (scrollLeft: number) => {
     const header = headerWrapperRef.current;
 
     if (header && header.scrollLeft !== scrollLeft) {
       header.scrollLeft = scrollLeft;
     }
-  }, []);
+  };
 
-  const handleAfterRestore = useCallback(
-    ({ top }: { top: number; left: number }) => {
-      virtualizerRef.current?.scrollToOffset(top, { align: "start" });
-    },
-    [],
-  );
+  const handleAfterRestore = ({ top }: { top: number; left: number }) => {
+    virtualizerRef.current?.scrollToOffset(top, { align: "start" });
+  };
 
   const { containerRef, handleScroll } = usePersistentScroll<HTMLDivElement>({
     scrollKey: currentView,

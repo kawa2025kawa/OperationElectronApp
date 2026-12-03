@@ -1,6 +1,6 @@
 // src/renderer/features/spreadSheet/SpreadSheetView.tsx
 
-import { memo, type ReactNode } from "react";
+import { type ReactNode } from "react";
 
 import { AuthView } from "@renderer/features/auth/AuthView";
 import {
@@ -100,7 +100,7 @@ function createScheduleSheetView<T extends ScheduleSheetId>(params: {
 }) {
   const { displayName, sheetId, updatedAtKey, getColumns, getRowId } = params;
 
-  const Component = memo(function ScheduleSheetView() {
+  const Component = function ScheduleSheetView() {
     const { columns, handleOpenModal } = useScheduleSheetView({
       updatedAtKey,
       getColumns,
@@ -115,12 +115,13 @@ function createScheduleSheetView<T extends ScheduleSheetId>(params: {
         isHolidayCell={isSpreadSheetHolidayText}
       />
     );
-  });
+  };
 
   Component.displayName = displayName;
   return Component;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const JugyoinView = createScheduleSheetView({
   displayName: "JugyoinView",
   sheetId: SHEETS.JUGYOIN.sheetName,
@@ -129,6 +130,7 @@ export const JugyoinView = createScheduleSheetView({
   getRowId: getJugyoinRowId,
 });
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const KokyuhyoView = createScheduleSheetView({
   displayName: "KokyuhyoView",
   sheetId: SHEETS.KOKYUHYO.sheetName,
@@ -137,7 +139,7 @@ export const KokyuhyoView = createScheduleSheetView({
   getRowId: getKokyuhyoRowId,
 });
 
-export const ShopView = memo(function ShopView() {
+export function ShopView() {
   const { handleOpenModal } = useShopSheetView();
 
   return (
@@ -149,5 +151,4 @@ export const ShopView = memo(function ShopView() {
       headerVariant="standard"
     />
   );
-});
-ShopView.displayName = "ShopView";
+}

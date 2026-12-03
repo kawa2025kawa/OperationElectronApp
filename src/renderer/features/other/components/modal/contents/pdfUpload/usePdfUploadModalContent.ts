@@ -1,6 +1,6 @@
 // src/renderer/features/other/components/modal/contents/pdfUpload/usePdfUploadModalContent.ts
 
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import type { FileDropZoneItem } from "@renderer/components/ui/fileDropZone/fileDropZoneTypes";
@@ -62,23 +62,23 @@ export function usePdfUploadModalContent() {
   const [selection, setSelection] = useState<PdfSelectionState>(
     INITIAL_SELECTION_STATE,
   );
-  const [isBusy, setIsBusy] = useState(false);
+  const [isBusy, startTransition] = useTransition();
   const isBusyRef = useRef(false);
 
-  const runExclusive = useCallback(async (task: () => Promise<void>) => {
+  const runExclusive = (task: () => Promise<void>) => {
     if (isBusyRef.current) return;
 
     isBusyRef.current = true;
-    setIsBusy(true);
-    try {
-      await task();
-    } finally {
-      isBusyRef.current = false;
-      setIsBusy(false);
-    }
-  }, []);
+    startTransition(async () => {
+      try {
+        await task();
+      } finally {
+        isBusyRef.current = false;
+      }
+    });
+  };
 
-  const addPdfFiles = useCallback((rawFiles: File[]) => {
+  const addPdfFiles = (rawFiles: File[]) => {
     if (isBusyRef.current || rawFiles.length === 0) return;
 
     const incomingFiles: FileDropZoneItem[] = [];
@@ -128,62 +128,56 @@ export function usePdfUploadModalContent() {
 
       return { files: nextFiles, message: nextMessage };
     });
-  }, []);
+  };
 
-  const handleRenameFile = useCallback(
-    (filePath: string, newName: string) =>
-      runExclusive(async () => {
-        if (!selection.files.some((file) => file.path === filePath)) return;
+  const handleRenameFile = (filePath: string, newName: string) =>
+    runExclusive(async () => {
+      if (!selection.files.some((file) => file.path === filePath)) return;
 
-        try {
-          const result = await systemIpcService.renameFile(filePath, newName);
+      try {
+        const result = await systemIpcService.renameFile(filePath, newName);
 
-          setSelection((current) => ({
-            ...current,
-            files: current.files.map((file) =>
-              file.path === filePath
-                ? { ...file, name: newName, path: result.newPath }
-                : file,
-            ),
-          }));
+        setSelection((current) => ({
+          ...current,
+          files: current.files.map((file) =>
+            file.path === filePath
+              ? { ...file, name: newName, path: result.newPath }
+              : file,
+          ),
+        }));
 
-          toast.success(`ファイル名を「${newName}」に変更しました`);
-        } catch (error: unknown) {
-          console.error("[PdfUpload] Failed to rename file:", error);
-          toast.error(`リネーム失敗: ${toErrorMessage(error)}`);
-        }
-      }),
-    [runExclusive, selection.files],
-  );
+        toast.success(`ファイル名を「${newName}」に変更しました`);
+      } catch (error: unknown) {
+        console.error("[PdfUpload] Failed to rename file:", error);
+        toast.error(`リネーム失敗: ${toErrorMessage(error)}`);
+      }
+    });
 
-  const handleFileReorder = useCallback(
-    (fromIndex: number, toIndex: number) => {
-      if (isBusyRef.current) return;
+  const handleFileReorder = (fromIndex: number, toIndex: number) => {
+    if (isBusyRef.current) return;
 
-      setSelection((current) => {
-        const { files } = current;
-        if (
-          fromIndex < 0 ||
-          fromIndex >= files.length ||
-          toIndex < 0 ||
-          toIndex >= files.length ||
-          fromIndex === toIndex
-        ) {
-          return current;
-        }
+    setSelection((current) => {
+      const { files } = current;
+      if (
+        fromIndex < 0 ||
+        fromIndex >= files.length ||
+        toIndex < 0 ||
+        toIndex >= files.length ||
+        fromIndex === toIndex
+      ) {
+        return current;
+      }
 
-        const nextFiles = [...files];
-        const [movedFile] = nextFiles.splice(fromIndex, 1);
-        if (!movedFile) return current;
+      const nextFiles = [...files];
+      const [movedFile] = nextFiles.splice(fromIndex, 1);
+      if (!movedFile) return current;
 
-        nextFiles.splice(toIndex, 0, movedFile);
-        return { ...current, files: nextFiles };
-      });
-    },
-    [],
-  );
+      nextFiles.splice(toIndex, 0, movedFile);
+      return { ...current, files: nextFiles };
+    });
+  };
 
-  const handleRemoveFile = useCallback((index: number) => {
+  const handleRemoveFile = (index: number) => {
     if (isBusyRef.current) return;
 
     setSelection((current) => {
@@ -198,51 +192,48 @@ export function usePdfUploadModalContent() {
         message: toCountMessage(nextFiles.length),
       };
     });
-  }, []);
+  };
 
-  const handleExecuteUpload = useCallback(
-    () =>
-      runExclusive(async () => {
-        if (selection.files.length === 0) return;
+  const handleExecuteUpload = () =>
+    runExclusive(async () => {
+      if (selection.files.length === 0) return;
 
-        const filesToUpload = selection.files.map(({ path, name }) => ({
-          path,
-          name,
+      const filesToUpload = selection.files.map(({ path, name }) => ({
+        path,
+        name,
+      }));
+
+      try {
+        await runJobWithGlobalProcessing(
+          PDF_UPLOAD_MESSAGES.PROCESSING,
+          MODAL_TITLES.PDF_UPLOAD,
+          () =>
+            otherIpcService.uploadTempomaticPdf({
+              files: filesToUpload,
+            }),
+        );
+
+        setSelection({
+          files: [],
+          message: {
+            text: PDF_UPLOAD_MESSAGES.SUCCESS,
+            type: "success",
+          },
+        });
+        toast.success(PDF_UPLOAD_MESSAGES.SUCCESS_TOAST);
+      } catch (error: unknown) {
+        const message = toErrorMessage(error);
+        console.error("[PdfUpload] upload failed:", error);
+        setSelection((current) => ({
+          ...current,
+          message: {
+            text: `${PDF_UPLOAD_MESSAGES.FAILED_PREFIX}${message}`,
+            type: "error",
+          },
         }));
-
-        try {
-          await runJobWithGlobalProcessing(
-            PDF_UPLOAD_MESSAGES.PROCESSING,
-            MODAL_TITLES.PDF_UPLOAD,
-            () =>
-              otherIpcService.uploadTempomaticPdf({
-                files: filesToUpload,
-              }),
-          );
-
-          setSelection({
-            files: [],
-            message: {
-              text: PDF_UPLOAD_MESSAGES.SUCCESS,
-              type: "success",
-            },
-          });
-          toast.success(PDF_UPLOAD_MESSAGES.SUCCESS_TOAST);
-        } catch (error: unknown) {
-          const message = toErrorMessage(error);
-          console.error("[PdfUpload] upload failed:", error);
-          setSelection((current) => ({
-            ...current,
-            message: {
-              text: `${PDF_UPLOAD_MESSAGES.FAILED_PREFIX}${message}`,
-              type: "error",
-            },
-          }));
-          toast.error(message);
-        }
-      }),
-    [runExclusive, selection.files],
-  );
+        toast.error(message);
+      }
+    });
 
   useModalFooterSync({
     message: selection.message,

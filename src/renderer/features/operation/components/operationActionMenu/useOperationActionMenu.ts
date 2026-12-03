@@ -1,7 +1,5 @@
 // src/renderer/features/operation/components/operationActionMenu/useOperationActionMenu.ts
 
-import { useCallback, useMemo } from "react";
-
 import {
   buildOperationMenuActions,
   type OperationActionItem,
@@ -16,26 +14,18 @@ export function useOperationActionMenu(item?: OperationViewItem) {
   const currentMode = useAppStore((state) => state.currentMode);
   const fetchTableData = useAppStore((state) => state.fetchTableData);
 
-  const handleRefreshTable = useCallback(
-    () => fetchTableData(currentMode, true),
-    [fetchTableData, currentMode],
-  );
+  const handleRefreshTable = () => fetchTableData(currentMode, true);
 
-  const actions = useMemo(
-    () =>
-      item
+  const actions = (item
         ? buildOperationMenuActions(item, {
             openGlobalModal,
             onRefreshTable: handleRefreshTable,
           })
-        : (EMPTY_ACTIONS as OperationActionItem[]),
-    [item, openGlobalModal, handleRefreshTable],
-  );
+        : (EMPTY_ACTIONS as OperationActionItem[]));
 
   const isMenuEnabled = Boolean(item && actions.length > 0);
 
-  const handleActionSelect = useCallback(
-    (key: string) => {
+  const handleActionSelect = (key: string) => {
       if (!item) return;
 
       const targetAction = actions.find((candidate) => candidate.key === key);
@@ -44,9 +34,7 @@ export function useOperationActionMenu(item?: OperationViewItem) {
       requestAnimationFrame(() => {
         void targetAction.execute(item);
       });
-    },
-    [item, actions],
-  );
+    };
 
   return {
     actions,

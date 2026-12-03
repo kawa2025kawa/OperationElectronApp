@@ -80,15 +80,16 @@ export function usePersistentScroll<
 
   const setScrollPosition = useAppStore((state) => state.setScrollPosition);
 
-  // レンダリング同期フェーズで即座に最新状態を反映（useEffect より前に scroll イベントが来ても防げるようにする）
-  latestRef.current = {
-    scrollKey,
-    canRestore,
-    isActive,
-    isFiltered,
-    onHorizontalSync,
-    onAfterRestore,
-  };
+  useLayoutEffect(() => {
+    latestRef.current = {
+      scrollKey,
+      canRestore,
+      isActive,
+      isFiltered,
+      onHorizontalSync,
+      onAfterRestore,
+    };
+  });
 
   const cancelRestoreFrames = useCallback(() => {
     cancelRestoreRef.current?.();
@@ -212,7 +213,7 @@ export function usePersistentScroll<
     cancelRestoreFrames,
   ]);
 
-  const handleScroll = useCallback(() => {
+  const handleScroll = () => {
     const container = containerRef.current;
     const latest = latestRef.current;
     if (!container || !latest.isActive) return;
@@ -256,10 +257,11 @@ export function usePersistentScroll<
       lastKnownPositionRef.current[targetKey] = finalPos;
       setScrollPosition(targetKey, finalPos);
     });
-  }, [setScrollPosition]);
+  };
 
   useEffect(() => {
     const container = containerRef.current;
+    const lastKnownPositions = lastKnownPositionRef.current;
 
     return () => {
       cancelFrame(rafSaveIdRef);
@@ -273,7 +275,7 @@ export function usePersistentScroll<
         return;
       }
 
-      const fallback = lastKnownPositionRef.current[latest.scrollKey];
+      const fallback = lastKnownPositions[latest.scrollKey];
       const pos: ScrollPosition =
         isZeroScroll(container) && fallback
           ? fallback

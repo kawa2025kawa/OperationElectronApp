@@ -1,6 +1,5 @@
 // src/renderer/components/ui/toggle/SegmentedControl.tsx
 
-import { memo } from "react";
 import { Tabs } from "@base-ui/react/tabs";
 
 import * as styles from "./segmentedControl.css";
@@ -79,6 +78,4 @@ function SegmentedControlInner<T extends string | number>({
   );
 }
 
-export const SegmentedControl = memo(
-  SegmentedControlInner,
-) as typeof SegmentedControlInner;
+export const SegmentedControl = SegmentedControlInner as typeof SegmentedControlInner;

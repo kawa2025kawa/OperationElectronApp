@@ -1,6 +1,6 @@
 // src/renderer/features/operation/components/table/OperationTableRow.tsx
 
-import { memo, useCallback, type KeyboardEvent, type MouseEvent } from "react";
+import { type KeyboardEvent, type MouseEvent } from "react";
 import { useTable, type Row } from "@tanstack/react-table";
 import { clsx } from "clsx";
 
@@ -30,7 +30,7 @@ interface OperationTableRowProps {
   ) => void;
 }
 
-export const OperationTableRow = memo(function OperationTableRow({
+export function OperationTableRow({
   row,
   table,
   onRowClick,
@@ -43,26 +43,20 @@ export const OperationTableRow = memo(function OperationTableRow({
       Boolean(kanriNo) && state.selectedIds[state.currentMode] === kanriNo,
   );
 
-  const handleClick = useCallback(() => {
+  const handleClick = () => {
     onRowClick(kanriNo);
-  }, [onRowClick, kanriNo]);
+  };
 
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLTableRowElement>) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLTableRowElement>) => {
       if (event.key !== "Enter") return;
 
       event.preventDefault();
       onMarkSuccess(kanriNo);
-    },
-    [onMarkSuccess, kanriNo],
-  );
+    };
 
-  const handleContextMenu = useCallback(
-    (event: MouseEvent<HTMLDivElement>) => {
+  const handleContextMenu = (event: MouseEvent<HTMLDivElement>) => {
       onStatusContextMenu(event, row.original);
-    },
-    [onStatusContextMenu, row.original],
-  );
+    };
 
   return (
     <tr
@@ -111,6 +105,4 @@ export const OperationTableRow = memo(function OperationTableRow({
       })}
     </tr>
   );
-});
-
-OperationTableRow.displayName = "OperationTableRow";
+}

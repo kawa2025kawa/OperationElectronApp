@@ -72,8 +72,6 @@ export function SpreadSheetTable<TData extends RowData>({
   placeholderContent,
   isHolidayCell,
 }: SpreadSheetTableProps<TData>) {
-  "use no memo";
-
   const {
     headerWrapperRef,
     containerRef,
@@ -90,6 +88,8 @@ export function SpreadSheetTable<TData extends RowData>({
 
   if (isEmpty) return <EmptyState />;
 
+  const headerGroups = table.getHeaderGroups();
+
   return (
     <div className={styles.container}>
       <div ref={headerWrapperRef} className={styles.headerWrapper}>
@@ -97,6 +97,7 @@ export function SpreadSheetTable<TData extends RowData>({
           <TableColGroup columnWidths={columnWidths} />
           <SpreadSheetTableHeader
             table={table}
+            headerGroups={headerGroups}
             variant={headerVariant}
             placeholderColumnId={placeholderColumnId}
             placeholderContent={placeholderContent}

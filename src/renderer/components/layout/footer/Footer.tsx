@@ -1,6 +1,5 @@
 // src/renderer/components/layout/footer/Footer.tsx
 
-import { memo } from "react";
 import * as styles from "./footer.css";
 import { FooterActionButton } from "./components/FooterActionButton";
 import { SearchField } from "./components/searchField/SearchField";
@@ -8,7 +7,7 @@ import { useFooterLogic } from "./useFooterLogic";
 
 const APP_VERSION = import.meta.env.APP_VERSION ?? "1.0.0";
 
-export const Footer = memo(function Footer() {
+export function Footer() {
   const logic = useFooterLogic();
 
   return (
@@ -37,6 +36,4 @@ export const Footer = memo(function Footer() {
       </div>
     </footer>
   );
-});
-
-Footer.displayName = "Footer";
+}

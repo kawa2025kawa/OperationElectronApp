@@ -1,12 +1,11 @@
 // src/renderer/features/spreadSheet/components/table/useSpreadSheetTableHeader.ts
 
 import type { ReactNode } from "react";
-import type { Header, RowData } from "@tanstack/react-table";
+import type { Header, HeaderGroup, RowData } from "@tanstack/react-table";
 import {
   getColumnAlign,
   type SpreadSheetTableFeatures,
 } from "./spreadsheetTableConfig";
-import type { SpreadSheetTableInstance } from "./useSpreadSheetTable";
 
 type TableHeader<TData extends RowData> = Header<
   SpreadSheetTableFeatures,
@@ -43,14 +42,10 @@ type GroupedHeaderCell<TData extends RowData> =
     };
 
 export function useSpreadSheetTableHeader<TData extends RowData>(
-  table: SpreadSheetTableInstance<TData>,
+  headerGroups: ReadonlyArray<HeaderGroup<SpreadSheetTableFeatures, TData>>,
   placeholderColumnId?: string,
   placeholderContent?: ReactNode,
 ) {
-  "use no memo";
-
-  const headerGroups = table.getHeaderGroups();
-
   const groupedCells: GroupedHeaderCell<TData>[] = (
     headerGroups[0]?.headers ?? []
   ).map((header) => {

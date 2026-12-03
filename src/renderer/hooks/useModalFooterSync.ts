@@ -1,6 +1,6 @@
 // src/renderer/hooks/useModalFooterSync.ts
 
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { useAppStore } from "@renderer/store";
 import type { ModalAction, ModalConfig } from "@renderer/types/modal";
 
@@ -39,7 +39,7 @@ export function useModalFooterSync({
   const updateModalConfig = useAppStore((state) => state.updateModalConfig);
   const closeGlobalModal = useAppStore((state) => state.closeGlobalModal);
 
-  const rightActions = useMemo<ModalAction[]>(() => {
+  const rightActions: ModalAction[] = (() => {
     if (hideActions) {
       return [];
     }
@@ -59,15 +59,7 @@ export function useModalFooterSync({
         variant: "default",
       },
     ];
-  }, [
-    hideActions,
-    cancelLabel,
-    closeGlobalModal,
-    isCancelDisabled,
-    executeLabel,
-    onExecute,
-    isExecuteDisabled,
-  ]);
+  })();
 
   useEffect(() => {
     const patch: Partial<ModalConfig> = {

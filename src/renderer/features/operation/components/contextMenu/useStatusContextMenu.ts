@@ -1,6 +1,5 @@
 // src/renderer/features/operation/components/contextMenu/useStatusContextMenu.ts
 
-import { useCallback, useMemo } from "react";
 import { normalizeDisplayStatus } from "@renderer/features/operation/utils/operationDisplayUtils";
 import { useAppStore } from "@renderer/store";
 import { JOB_STATUS_LABEL } from "@renderer/styles/tokens/statusTheme";
@@ -48,8 +47,7 @@ export function useStatusContextMenu(
     (state) => state.updateOperationStatus,
   );
 
-  const handleSelectStatus = useCallback(
-    (status: JobStatus) => {
+  const handleSelectStatus = (status: JobStatus) => {
       if (!kanriNo) return;
 
       updateOperationStatus({
@@ -57,19 +55,11 @@ export function useStatusContextMenu(
         status,
         comment: "",
       });
-    },
-    [kanriNo, updateOperationStatus],
-  );
+    };
 
-  const primaryItems = useMemo(
-    () => toStatusMenuOptions(PRIMARY_ROW_STATUSES, currentStatus),
-    [currentStatus],
-  );
+  const primaryItems = toStatusMenuOptions(PRIMARY_ROW_STATUSES, currentStatus);
 
-  const secondaryItems = useMemo(
-    () => toStatusMenuOptions(SECONDARY_ROW_STATUSES, currentStatus),
-    [currentStatus],
-  );
+  const secondaryItems = toStatusMenuOptions(SECONDARY_ROW_STATUSES, currentStatus);
 
   const headerKanriNo = kanriNo ? `No.${kanriNo}` : "";
   const headerWorkName = workName || headerKanriNo;

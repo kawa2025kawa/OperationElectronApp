@@ -1,6 +1,5 @@
 // src/renderer/features/operation/OperationView.tsx
 
-import { memo } from "react";
 import { OperationTable } from "@renderer/features/operation/components/table/OperationTable";
 import { OperationActionMenu } from "./components/operationActionMenu/OperationActionMenu";
 import { OperationInfoRow } from "./components/operationInfoRow/OperationInfoRow";
@@ -8,7 +7,7 @@ import { OperationModeSwitcher } from "./components/operationModeSwitcher/Operat
 import { useOperationView } from "./useOperationView";
 import * as styles from "./operationView.css";
 
-export const OperationView = memo(function OperationView() {
+export function OperationView() {
   const {
     currentMode,
     selectedId,
@@ -49,6 +48,4 @@ export const OperationView = memo(function OperationView() {
       </aside>
     </div>
   );
-});
-
-OperationView.displayName = "OperationView";
+}

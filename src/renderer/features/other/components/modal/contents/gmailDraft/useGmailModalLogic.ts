@@ -1,6 +1,6 @@
 // src/renderer/features/other/components/modal/contents/gmailDraft/useGmailModalLogic.ts
 
-import { useCallback, useRef, useState, type ChangeEvent } from "react";
+import { useRef, useState, useTransition, type ChangeEvent } from "react";
 import { useShallow } from "zustand/shallow";
 
 import { useModalFooterSync } from "@renderer/hooks/useModalFooterSync";
@@ -50,7 +50,7 @@ export function useGmailModalLogic() {
   const [formValues, setFormValues] = useState<GmailDraftFormValues>(
     createInitialFormValues,
   );
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [isProcessing, startTransition] = useTransition();
   const [isLoadingTemplate, setIsLoadingTemplate] = useState(false);
   const [infoMessage, setInfoMessage] = useState<GmailMessage>(
     DEFAULT_GMAIL_MESSAGE,
@@ -59,18 +59,16 @@ export function useGmailModalLogic() {
   const isProcessingRef = useRef(false);
   const templateRequestSeqRef = useRef(0);
 
-  const handleInputChange = useCallback(
+  const handleInputChange =
     (field: keyof GmailDraftFormValues) =>
-      (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        setFormValues((prev) => ({
-          ...prev,
-          [field]: event.target.value,
-        }));
-      },
-    [],
-  );
+    (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setFormValues((prev) => ({
+        ...prev,
+        [field]: event.target.value,
+      }));
+    };
 
-  const handleTemplateChange = useCallback(async (value: unknown) => {
+  const handleTemplateChange = async (value: unknown) => {
     if (isProcessingRef.current) return;
 
     const requestSeq = ++templateRequestSeqRef.current;
@@ -118,9 +116,9 @@ export function useGmailModalLogic() {
         setIsLoadingTemplate(false);
       }
     }
-  }, []);
+  };
 
-  const handleExecute = useCallback(async () => {
+  const handleExecute = () => {
     if (isProcessingRef.current || isLoadingTemplate) return;
 
     if (!formValues.to.trim()) {
@@ -132,29 +130,29 @@ export function useGmailModalLogic() {
     }
 
     isProcessingRef.current = true;
-    setIsProcessing(true);
-    setInfoMessage({
-      text: "Gmail下書きを作成しています...",
-      type: "info",
-    });
+    startTransition(async () => {
+      setInfoMessage({
+        text: "Gmail下書きを作成しています...",
+        type: "info",
+      });
 
-    try {
-      await otherIpcService.createGmailDraft(formValues);
-      setInfoMessage({
-        text: "Gmailの下書きを正常に作成しました。",
-        type: "success",
-      });
-    } catch (error) {
-      console.error("[useGmailModalLogic] Failed to create draft:", error);
-      setInfoMessage({
-        text: toErrorMessage(error, "下書き作成中にエラーが発生しました。"),
-        type: "error",
-      });
-    } finally {
-      isProcessingRef.current = false;
-      setIsProcessing(false);
-    }
-  }, [formValues, isLoadingTemplate]);
+      try {
+        await otherIpcService.createGmailDraft(formValues);
+        setInfoMessage({
+          text: "Gmailの下書きを正常に作成しました。",
+          type: "success",
+        });
+      } catch (error) {
+        console.error("[useGmailModalLogic] Failed to create draft:", error);
+        setInfoMessage({
+          text: toErrorMessage(error, "下書き作成中にエラーが発生しました。"),
+          type: "error",
+        });
+      } finally {
+        isProcessingRef.current = false;
+      }
+    });
+  };
 
   useModalFooterSync({
     message: infoMessage,

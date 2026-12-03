@@ -1,6 +1,5 @@
 // src/renderer/features/spreadSheet/tantou/modal/useTantouDetailContent.ts
 
-import { useMemo } from "react";
 import { useAppStore, type AppState } from "@renderer/store";
 import type { Tantou } from "@shared/types/spreadsheet/spreadsheetTypes";
 import { renderSpreadSheetDateHeader } from "../../components/table/spreadsheetTableConfig";
@@ -44,7 +43,7 @@ export function useTantouDetailContent(data: Tantou) {
     (state: AppState) => state.dailyUpdateStatus?.kokyuhyoUpdatedAt,
   );
 
-  const tabs = useMemo(() => {
+  const tabs = (() => {
     const baseDate = resolveScheduleBaseDate(kokyuhyoUpdatedAt);
     return [
       { id: 0, label: renderSpreadSheetDateHeader("本日", baseDate) },
@@ -53,7 +52,7 @@ export function useTantouDetailContent(data: Tantou) {
         label: renderSpreadSheetDateHeader("明日", getOffsetDate(1, baseDate)),
       },
     ];
-  }, [kokyuhyoUpdatedAt]);
+  })();
 
   return {
     selectedIndex,

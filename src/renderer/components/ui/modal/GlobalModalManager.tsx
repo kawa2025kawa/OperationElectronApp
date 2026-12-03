@@ -1,6 +1,5 @@
 // src/renderer/components/ui/modal/GlobalModalManager.tsx
 
-import { memo, useCallback, useMemo } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { clsx } from "clsx";
 import { useShallow } from "zustand/shallow";
@@ -12,7 +11,7 @@ import { MODAL_SIZES, type ModalAction } from "@renderer/types/modal";
 
 import * as styles from "./globalModalManager.css";
 
-export const GlobalModalManager = memo(function GlobalModalManager() {
+export function GlobalModalManager() {
   const { isOpen, content, config, closeModal } = useAppStore(
     useShallow((state) => ({
       isOpen: state.modal.isOpen,
@@ -24,40 +23,33 @@ export const GlobalModalManager = memo(function GlobalModalManager() {
 
   const isProcessing = config?.isProcessing ?? false;
 
-  const handleCancel = useCallback(() => {
+  const handleCancel = () => {
     if (isProcessing) return;
     config?.onCancel?.();
     closeModal();
-  }, [isProcessing, config, closeModal]);
+  };
 
-  const handleOpenChange = useCallback(
-    (open: boolean) => {
-      if (!open && !isProcessing) {
-        handleCancel();
-      }
-    },
-    [isProcessing, handleCancel],
-  );
+  const handleOpenChange = (open: boolean) => {
+    if (!open && !isProcessing) {
+      handleCancel();
+    }
+  };
 
   const width = config?.width ?? MODAL_SIZES.DEFAULT.width;
   const height = config?.height ?? MODAL_SIZES.DEFAULT.height;
-  const popupStyle = useMemo(() => ({ width, height }), [width, height]);
+  const popupStyle = { width, height };
 
   const rightActions = config?.rightActions;
-  const computedRightActions = useMemo<ModalAction[]>(
-    () =>
-      rightActions?.length
-        ? rightActions
-        : [
-            {
-              id: "default-close",
-              label: "閉じる",
-              onClick: handleCancel,
-              variant: "default",
-            },
-          ],
-    [rightActions, handleCancel],
-  );
+  const computedRightActions: ModalAction[] = rightActions?.length
+    ? rightActions
+    : [
+        {
+          id: "default-close",
+          label: "閉じる",
+          onClick: handleCancel,
+          variant: "default",
+        },
+      ];
 
   const modalRoot =
     typeof document !== "undefined"
@@ -136,6 +128,4 @@ export const GlobalModalManager = memo(function GlobalModalManager() {
       </Dialog.Portal>
     </Dialog.Root>
   );
-});
-
-GlobalModalManager.displayName = "GlobalModalManager";
+}

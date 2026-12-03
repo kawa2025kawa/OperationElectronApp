@@ -1,6 +1,5 @@
 // src/renderer/features/operation/components/table/OperationTable.tsx
 
-import { memo, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { ContextMenu } from "@base-ui/react/context-menu";
 import { clsx } from "clsx";
@@ -25,9 +24,7 @@ interface TableColGroupProps {
   readonly columnWidths: ReadonlyArray<{ readonly id: string; readonly width: string }>;
 }
 
-const TableColGroup = memo(function TableColGroup({
-  columnWidths,
-}: TableColGroupProps) {
+function TableColGroup({ columnWidths }: TableColGroupProps) {
   return (
     <colgroup>
       {columnWidths.map((col) => (
@@ -35,9 +32,9 @@ const TableColGroup = memo(function TableColGroup({
       ))}
     </colgroup>
   );
-});
+}
 
-const VirtualSpacerRow = memo(function VirtualSpacerRow({
+function VirtualSpacerRow({
   colSpan,
   height,
 }: {
@@ -54,20 +51,15 @@ const VirtualSpacerRow = memo(function VirtualSpacerRow({
       />
     </tr>
   );
-});
+}
 
-const OperationContextMenuLayer = memo(function OperationContextMenuLayer({
-  store,
-}: OperationContextMenuLayerProps) {
+function OperationContextMenuLayer({ store }: OperationContextMenuLayerProps) {
   const { target, laserCoords, popupRef, virtualAnchor, close } =
     useOperationTableContextMenuLayer(store);
 
-  const handleOpenChange = useCallback(
-    (open: boolean) => {
-      if (!open) close();
-    },
-    [close],
-  );
+  const handleOpenChange = (open: boolean) => {
+    if (!open) close();
+  };
 
   return (
     <>
@@ -114,11 +106,9 @@ const OperationContextMenuLayer = memo(function OperationContextMenuLayer({
         )}
     </>
   );
-});
+}
 
-export const OperationTable = memo(function OperationTable() {
-  "use no memo";
-
+export function OperationTable() {
   const {
     headerContainerRef,
     containerRef,
@@ -228,6 +218,4 @@ export const OperationTable = memo(function OperationTable() {
       <OperationContextMenuLayer store={contextMenuStore} />
     </div>
   );
-});
-
-OperationTable.displayName = "OperationTable";
+}

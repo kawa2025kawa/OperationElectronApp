@@ -9,8 +9,7 @@ import type {
 // Spreadsheet Schema Constants (Single Source of Truth)
 // ============================================================
 
-const PRINTER_TYPES = ["B", "K", "O"] as const;
-export type PrinterType = (typeof PRINTER_TYPES)[number];
+export type PrinterType = "B" | "K" | "O";
 
 export const SHOP_RESOURCE_KEYS = [
   "tr1ImageUrl",
@@ -96,11 +95,7 @@ export const PUBLIC_STAFF_KEYS = [
   "email",
 ] as const;
 
-const STAFF_HIDDEN_KEYS = ["nameKana", "scheduleLink"] as const;
-
 export const PUBLIC_JUGYOIN_KEYS = [...PUBLIC_STAFF_KEYS, "bumon"] as const;
-
-const JUGYOIN_HIDDEN_KEYS = [...STAFF_HIDDEN_KEYS, "bumonKana"] as const;
 
 export const TANTOU_KEYS = [
   "id",
@@ -140,7 +135,7 @@ export type PublicShop = Record<PublicShopFieldKey, string> & {
 };
 
 type PublicStaffKey = (typeof PUBLIC_STAFF_KEYS)[number];
-type StaffHiddenKey = (typeof STAFF_HIDDEN_KEYS)[number];
+type StaffHiddenKey = "nameKana" | "scheduleLink";
 
 export type Kokyuhyo = Record<PublicStaffKey | StaffHiddenKey, string>;
 
@@ -149,7 +144,7 @@ export type PublicKokyuhyo = Record<PublicStaffKey, string> & {
 };
 
 type PublicJugyoinKey = (typeof PUBLIC_JUGYOIN_KEYS)[number];
-type JugyoinHiddenKey = (typeof JUGYOIN_HIDDEN_KEYS)[number];
+type JugyoinHiddenKey = StaffHiddenKey | "bumonKana";
 
 export type Jugyoin = Record<PublicJugyoinKey | JugyoinHiddenKey, string>;
 

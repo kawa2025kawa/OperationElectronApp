@@ -1,6 +1,5 @@
 // src/renderer/components/ui/toast/PollingToast.tsx
 
-import { memo } from "react";
 import { createPortal } from "react-dom";
 import { clsx } from "clsx";
 import { useShallow } from "zustand/react/shallow";
@@ -11,7 +10,7 @@ import { usePollingToastStore } from "./pollingToastStore";
 
 import * as styles from "./pollingToast.css";
 
-export const PollingToast = memo(() => {
+export const PollingToast = () => {
   const { toasts, removeToast, clearAllToasts } = usePollingToastStore(
     useShallow((state) => ({
       toasts: state.toasts,
@@ -58,6 +57,5 @@ export const PollingToast = memo(() => {
     </section>,
     document.body,
   );
-});
+};
 
-PollingToast.displayName = "PollingToast";

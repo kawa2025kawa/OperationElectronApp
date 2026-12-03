@@ -1,6 +1,5 @@
 // src/renderer/components/layout/footer/components/FooterActionButton.tsx
 
-import { memo } from "react";
 import { Toggle } from "@base-ui/react/toggle";
 
 import * as styles from "./footerActionButton.css";
@@ -11,7 +10,7 @@ interface FooterActionButtonProps {
   onClick: () => void;
 }
 
-export const FooterActionButton = memo(function FooterActionButton({
+export function FooterActionButton({
   label,
   isActive = false,
   onClick,
@@ -26,4 +25,4 @@ export const FooterActionButton = memo(function FooterActionButton({
       <span className={styles.actionButtonText}>{label}</span>
     </Toggle>
   );
-});
+}

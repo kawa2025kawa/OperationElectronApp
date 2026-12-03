@@ -1,6 +1,5 @@
 // src/renderer/features/spreadSheet/tantou/modal/TantouDetailContent.tsx
 
-import { memo } from "react";
 import { AnimatedTabs } from "@renderer/components/ui/tabs/AnimatedTabs";
 import type { GlobalModalComponent } from "@renderer/types/modal";
 import type { Tantou } from "@shared/types/spreadsheet/spreadsheetTypes";
@@ -16,7 +15,7 @@ interface TantouDetailRowProps {
   value: string;
 }
 
-const TantouDetailRow = memo(function TantouDetailRow({
+function TantouDetailRow({
   label,
   value,
 }: TantouDetailRowProps) {
@@ -28,10 +27,10 @@ const TantouDetailRow = memo(function TantouDetailRow({
       </div>
     </div>
   );
-});
+}
 
 export const TantouDetailContent: GlobalModalComponent<TantouDetailContentProps> =
-  memo(({ data }) => {
+  ({ data }) => {
     const { selectedIndex, setSelectedIndex, tabs, displayItems } =
       useTantouDetailContent(data);
 
@@ -51,6 +50,5 @@ export const TantouDetailContent: GlobalModalComponent<TantouDetailContentProps>
         </div>
       </AnimatedTabs>
     );
-  });
+  };
 
-TantouDetailContent.displayName = "TantouDetailContent";

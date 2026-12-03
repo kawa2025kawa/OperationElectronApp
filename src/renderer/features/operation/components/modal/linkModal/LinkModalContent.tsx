@@ -1,6 +1,5 @@
 // src/renderer/features/operation/components/modal/linkModal/LinkModalContent.tsx
 
-import { memo, useCallback } from "react";
 import { EmptyState } from "@renderer/components/ui/emptyState/EmptyState";
 import { Tooltip } from "@renderer/components/ui/tooltip/Tooltip";
 import { operationService } from "@renderer/features/operation/service/operationService";
@@ -13,14 +12,14 @@ interface LinkModalContentProps {
 }
 
 export const LinkModalContent: GlobalModalComponent<LinkModalContentProps> =
-  memo(({ link }) => {
+  ({ link }) => {
     const linkItems = link ?? [];
 
-    const handleOpenUrl = useCallback((url: string) => {
+    const handleOpenUrl = (url: string) => {
       void operationService
         .openExternal(url, "リンクを開けませんでした")
         .catch(() => undefined);
-    }, []);
+    };
 
     return (
       <div className={styles.contentContainer}>
@@ -48,6 +47,5 @@ export const LinkModalContent: GlobalModalComponent<LinkModalContentProps> =
         </div>
       </div>
     );
-  });
+  };
 
-LinkModalContent.displayName = "LinkModalContent";

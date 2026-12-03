@@ -29,4 +29,3 @@ export const PdfUploadModalContent: GlobalModalComponent = () => {
   );
 };
 
-PdfUploadModalContent.displayName = "PdfUploadModalContent";

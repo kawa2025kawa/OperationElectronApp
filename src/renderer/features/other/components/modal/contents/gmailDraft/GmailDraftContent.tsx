@@ -1,6 +1,6 @@
 // src/renderer/features/other/components/modal/contents/gmailDraft/GmailDraftContent.tsx
 
-import { memo, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Select } from "@base-ui/react/select";
 
 import { AuthView } from "@renderer/features/auth/AuthView";
@@ -27,7 +27,7 @@ function FormField({ htmlFor, label, isBody, children }: FormFieldProps) {
   );
 }
 
-export const GmailDraftContent: GlobalModalComponent = memo(() => {
+export const GmailDraftContent: GlobalModalComponent = () => {
   const {
     isAuthenticated,
     userEmail,
@@ -143,6 +143,5 @@ export const GmailDraftContent: GlobalModalComponent = memo(() => {
       </FormField>
     </div>
   );
-});
+};
 
-GmailDraftContent.displayName = "GmailDraftContent";

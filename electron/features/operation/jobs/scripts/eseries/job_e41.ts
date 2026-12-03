@@ -35,7 +35,7 @@ type JobResultData = {
 };
 
 /**
- * ギフトマスタエラーログからキーワードを抽出し、最新バックアップから対象行を翌日付で再作成する。
+- ギフトマスタエラーログからキーワードを抽出し、最新バックアップから対象行を翌日付で再作成する。
  */
 export async function runJobE41(
   filePath?: ScriptFilePath,
@@ -99,7 +99,9 @@ async function findLatestBackupFile(backupDir: string): Promise<string> {
       error !== null &&
       (error as { code?: string }).code === "ENOENT"
     ) {
-      throw new Error(`バックアップフォルダが存在しません: ${backupDir}`);
+      throw new Error(`バックアップフォルダが存在しません: ${backupDir}`, {
+        cause: error,
+      });
     }
     throw error;
   }

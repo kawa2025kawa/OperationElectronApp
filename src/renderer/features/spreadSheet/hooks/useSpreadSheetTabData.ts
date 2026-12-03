@@ -1,6 +1,6 @@
 // src/renderer/features/spreadSheet/hooks/useSpreadSheetTabData.ts
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { getValueByPath } from "@renderer/utils/rendererUtils";
 
 export interface TabGroupConfig<K extends string = string> {
@@ -29,8 +29,7 @@ export function useSpreadSheetTabData<
 >(data: T | undefined, groupConfigs: readonly TabGroupConfig<K>[]) {
   const [selectedIndex, setSelectedIndex] = useState(0);
 
-  const groups = useMemo<TabGroupDisplay[]>(
-    () =>
+  const groups: TabGroupDisplay[] =
       data
         ? groupConfigs.map((group) => ({
             title: group.title,
@@ -39,9 +38,7 @@ export function useSpreadSheetTabData<
               value: getValueByPath(data, key),
             })),
           }))
-        : [],
-    [data, groupConfigs],
-  );
+        : [];
 
   const displayItems = groups[selectedIndex]?.items ?? EMPTY_ITEMS;
 

@@ -1,6 +1,6 @@
 // src/renderer/components/layout/navbar/components/pollingToggleButton/usePollingToggleButton.ts
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAppStore } from "@renderer/store";
 import { useShallow } from "zustand/react/shallow";
 
@@ -51,7 +51,7 @@ export const usePollingToggleButton = () => {
     };
   }, [isPolling, isInitialRunning]);
 
-  const handleClick = useCallback(() => {
+  const handleClick = () => {
     if (isPolling) {
       setStartedAt(null);
       void stopPolling();
@@ -61,7 +61,7 @@ export const usePollingToggleButton = () => {
       setNow(clickedAt);
       void startPolling();
     }
-  }, [isPolling, startPolling, stopPolling]);
+  };
 
   const remainingMs = !isPolling
     ? POLLING_INTERVAL_MS

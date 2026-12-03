@@ -1,6 +1,6 @@
 // src/renderer/layout/MainView.tsx
 
-import { createContext, memo, useContext, useState } from "react";
+import { createContext, useContext, useState } from "react";
 
 import { Footer } from "@renderer/components/layout/footer/Footer";
 import { Navbar } from "@renderer/components/layout/navbar/Navbar";
@@ -12,6 +12,7 @@ import * as styles from "./mainView.css";
 
 const ViewActivityContext = createContext<boolean>(true);
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useIsViewActive = (): boolean => useContext(ViewActivityContext);
 
 export const UnknownView = ({ view }: { readonly view: string }) => (
@@ -25,7 +26,7 @@ export const UnknownView = ({ view }: { readonly view: string }) => (
   </div>
 );
 
-export const MainView = memo(function MainView() {
+export function MainView() {
   const currentView = useAppStore((state) => state.currentView);
   const [visitedViews, setVisitedViews] = useState<AppViewId[]>(() =>
     currentView ? [currentView] : [],
@@ -79,6 +80,4 @@ export const MainView = memo(function MainView() {
       <Sidebar />
     </div>
   );
-});
-
-MainView.displayName = "MainView";
+}

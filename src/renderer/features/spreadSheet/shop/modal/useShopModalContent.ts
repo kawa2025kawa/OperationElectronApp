@@ -1,6 +1,5 @@
 // src/renderer/features/spreadSheet/shop/modal/useShopModalContent.ts
 
-import { useMemo, useCallback } from "react";
 import { EMPTY_VALUE_FALLBACK } from "@renderer/utils/rendererUtils";
 import type {
   PublicShop,
@@ -42,18 +41,12 @@ export const useShopModalContent = ({ data }: UseShopModalContentParams) => {
   const { selectedIndex, setSelectedIndex, groups, displayItems } =
     useSpreadSheetTabData(data, SHOP_MODAL_GROUPS);
 
-  const tabItems = useMemo(
-    () =>
-      groups.map((group, idx) => ({
+  const tabItems = groups.map((group, idx) => ({
         id: idx,
         label: group.title,
-      })),
-    [groups],
-  );
+      }));
 
-  const terminalRows = useMemo(
-    () =>
-      TERMINAL_TYPES.map((type) => ({
+  const terminalRows = TERMINAL_TYPES.map((type) => ({
         type,
         badge: type.toUpperCase(),
         cells: TERMINAL_FIELDS.map(({ suffix }) => {
@@ -66,23 +59,18 @@ export const useShopModalContent = ({ data }: UseShopModalContentParams) => {
             value: data[fieldKey] || EMPTY_VALUE_FALLBACK,
           };
         }),
-      })),
-    [data],
-  );
+      }));
 
   const isTimeRecorderTab =
     SHOP_MODAL_GROUPS[selectedIndex]?.title ===
     SHOP_MODAL_CONSTANTS.TAB_TITLES.TIME_RECORDER;
 
-  const handleOpenResource = useCallback(
-    (resourceKey: ShopResourceKey) => {
+  const handleOpenResource = (resourceKey: ShopResourceKey) => {
       if (!data.shopCode) return;
       void spreadSheetService.openShopResource(data.shopCode, resourceKey);
-    },
-    [data.shopCode],
-  );
+    };
 
-  const timeRecorderActions = useMemo<ModalAction[]>(() => {
+  const timeRecorderActions = (() => {
     if (!isTimeRecorderTab) return [];
 
     const resources = data.availableResources ?? {};
@@ -107,7 +95,7 @@ export const useShopModalContent = ({ data }: UseShopModalContentParams) => {
     }));
 
     return [...imageActions, ...fileActions];
-  }, [isTimeRecorderTab, data.availableResources, handleOpenResource]);
+  })();
 
   return {
     selectedIndex,

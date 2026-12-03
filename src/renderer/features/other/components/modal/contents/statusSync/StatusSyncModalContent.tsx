@@ -1,6 +1,6 @@
 // src/renderer/features/other/components/modal/contents/statusSync/StatusSyncModalContent.tsx
 
-import { memo, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { SegmentedControl } from "@renderer/components/ui/toggle/SegmentedControl";
 import type { GlobalModalComponent } from "@renderer/types/modal";
 import * as styles from "./statusSyncModal.css";
@@ -17,7 +17,7 @@ const MODE_ITEMS = [
   { id: "load", label: "LOAD" },
 ] as const;
 
-const SaveModeBody = memo(function SaveModeBody({
+function SaveModeBody({
   onLockChange,
 }: {
   onLockChange: (locked: boolean) => void;
@@ -64,9 +64,9 @@ const SaveModeBody = memo(function SaveModeBody({
       </div>
     </>
   );
-});
+}
 
-const LoadModeBody = memo(function LoadModeBody({
+function LoadModeBody({
   onLockChange,
 }: {
   onLockChange: (locked: boolean) => void;
@@ -116,10 +116,10 @@ const LoadModeBody = memo(function LoadModeBody({
       )}
     </>
   );
-});
+}
 
 export const StatusSyncModalContent: GlobalModalComponent<StatusSyncModalContentProps> =
-  memo(function StatusSyncModalContent() {
+  function StatusSyncModalContent() {
     const [mode, setMode] = useState<StatusSyncMode>("save");
     const [isLocked, setIsLocked] = useState(false);
 
@@ -155,6 +155,5 @@ export const StatusSyncModalContent: GlobalModalComponent<StatusSyncModalContent
         )}
       </div>
     );
-  });
+  };
 
-StatusSyncModalContent.displayName = "StatusSyncModalContent";

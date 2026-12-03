@@ -1,6 +1,5 @@
 // src/renderer/features/spreadSheet/shop/modal/ShopModalContent.tsx
 
-import { memo } from "react";
 import { ActionButton } from "@renderer/components/ui/button/actionButton/ActionButton";
 import { AnimatedTabs } from "@renderer/components/ui/tabs/AnimatedTabs";
 import type { GlobalModalComponent } from "@renderer/types/modal";
@@ -17,7 +16,7 @@ interface ShopTerminalRowProps {
   readonly cells: readonly { readonly key: string; readonly value: string }[];
 }
 
-const ShopTerminalRow = memo(function ShopTerminalRow({
+function ShopTerminalRow({
   badge,
   cells,
 }: ShopTerminalRowProps) {
@@ -33,14 +32,14 @@ const ShopTerminalRow = memo(function ShopTerminalRow({
       </div>
     </div>
   );
-});
+}
 
 interface ShopStandardRowProps {
   readonly label: string;
   readonly value: string;
 }
 
-const ShopStandardRow = memo(function ShopStandardRow({
+function ShopStandardRow({
   label,
   value,
 }: ShopStandardRowProps) {
@@ -52,10 +51,10 @@ const ShopStandardRow = memo(function ShopStandardRow({
       </div>
     </div>
   );
-});
+}
 
 export const ShopModalContent: GlobalModalComponent<ShopModalContentProps> =
-  memo(({ data }) => {
+  ({ data }) => {
     const {
       selectedIndex,
       setSelectedIndex,
@@ -129,6 +128,5 @@ export const ShopModalContent: GlobalModalComponent<ShopModalContentProps> =
         )}
       </AnimatedTabs>
     );
-  });
+  };
 
-ShopModalContent.displayName = "ShopModalContent";

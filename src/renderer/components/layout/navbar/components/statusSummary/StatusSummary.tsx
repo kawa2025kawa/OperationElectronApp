@@ -1,6 +1,5 @@
 // src/renderer/components/layout/navbar/components/statusSummary/StatusSummary.tsx
 
-import { memo, useCallback } from "react";
 import { clsx } from "clsx";
 
 import {
@@ -15,13 +14,13 @@ interface StatusSummaryButtonProps {
   readonly onClick: (key: SummaryDisplayKey) => void;
 }
 
-const StatusSummaryButton = memo(function StatusSummaryButton({
+function StatusSummaryButton({
   item,
   onClick,
 }: StatusSummaryButtonProps) {
-  const handleButtonClick = useCallback(() => {
+  const handleButtonClick = () => {
     onClick(item.key);
-  }, [onClick, item.key]);
+  };
 
   const isStatusFilterActive =
     item.key !== "total" && item.key !== "progress" && item.isActive;
@@ -43,11 +42,9 @@ const StatusSummaryButton = memo(function StatusSummaryButton({
       <span className={styles.label}>{item.label}</span>
     </button>
   );
-});
+}
 
-StatusSummaryButton.displayName = "StatusSummaryButton";
-
-export const StatusSummary = memo(function StatusSummary() {
+export function StatusSummary() {
   const { items, handleClick } = useStatusSummary();
 
   return (
@@ -57,6 +54,4 @@ export const StatusSummary = memo(function StatusSummary() {
       ))}
     </div>
   );
-});
-
-StatusSummary.displayName = "StatusSummary";
+}

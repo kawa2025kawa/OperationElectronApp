@@ -96,7 +96,9 @@ async function processLogFile(): Promise<JobResultData> {
       error !== null &&
       (error as { code?: string }).code === "ENOENT"
     ) {
-      throw new Error(`フォルダが存在しないかアクセスできません: ${logDir}`);
+      throw new Error(`フォルダが存在しないかアクセスできません: ${logDir}`, {
+        cause: error,
+      });
     }
     throw error;
   }

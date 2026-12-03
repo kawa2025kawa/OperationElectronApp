@@ -1,6 +1,6 @@
 // src/renderer/components/ui/tabs/AnimatedTabs.tsx
 
-import { memo, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Tabs } from "@base-ui/react/tabs";
 import * as styles from "./animatedTabs.css";
@@ -20,7 +20,7 @@ export interface AnimatedTabsProps {
   readonly children: ReactNode;
 }
 
-export const AnimatedTabs = memo(function AnimatedTabs({
+export function AnimatedTabs({
   layoutId,
   tabs,
   selectedIndex,
@@ -76,6 +76,4 @@ export const AnimatedTabs = memo(function AnimatedTabs({
       </Tabs.Panel>
     </Tabs.Root>
   );
-});
-
-AnimatedTabs.displayName = "AnimatedTabs";
+}
